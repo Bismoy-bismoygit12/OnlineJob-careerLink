@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { student } from "../../api";
 import Board from "../../components/Board";
+import Interview from "../../components/Interview";
 import { DocumentChecks, Empty, Orb, Sheet, Stats } from "../../components/ui";
 import { useData } from "../../data";
 import { byStatus, plural, timeAgo } from "../../lib";
@@ -24,13 +25,14 @@ export default function Applications() {
       <Board
         applications={applications}
         emptyText={{ Pending: "Nothing waiting for an answer.", Approved: "No approvals yet.", Rejected: "No rejections." }}
-        renderCard={({ _id, jobId: job, appliedAt, documents: shared }) => (
+        renderCard={({ _id, jobId: job, appliedAt, documents: shared, interview }) => (
           <article key={_id} className="card">
             <span className="card-head">
               <Orb name={job.companyId?.companyName} image={job.companyId?.logo} />
               <span className="card-title"><strong>{job.title}</strong><small>{job.companyId?.companyName}</small></span>
             </span>
             <span className="card-foot"><strong>{job.salary}</strong><small>Applied {timeAgo(appliedAt)}</small></span>
+            {interview && <Interview applicationId={_id} interview={interview} />}
             {documents.length > 0 && (
               <button type="button" className="btn" onClick={() => setSharing(_id)}>
                 {shared.length ? `${plural(shared.length, "document")} shared` : "Share documents"}

@@ -119,6 +119,15 @@ export const company = {
   studentResume: (studentId) => json("GET", `/company/applications/students/${studentId}/resume`),
   approve: (id) => json("PUT", `/company/applications/${id}/approve`),
   reject: (id) => json("PUT", `/company/applications/${id}/reject`),
+  video: () => json("GET", "/company/video"),
+  saveInterview: (id, data) => json("PUT", `/company/applications/${id}/interview`, data),
+  cancelInterview: (id) => json("DELETE", `/company/applications/${id}/interview`),
+};
+
+// The video call, the same for the applicant and the company
+export const interviews = {
+  get: (applicationId) => json("GET", `/interviews/${applicationId}`),
+  join: (applicationId) => json("POST", `/interviews/${applicationId}/join`),
 };
 
 export const admin = {
@@ -138,6 +147,10 @@ export const admin = {
   saveAi: (data) => json("PUT", "/admin/ai", data),
   testAi: () => json("POST", "/admin/ai/test"),
   deleteAi: () => json("DELETE", "/admin/ai"),
+  video: () => json("GET", "/admin/video"),
+  saveVideo: (data) => json("PUT", "/admin/video", data),
+  testVideo: () => json("POST", "/admin/video/test"),
+  deleteVideo: () => json("DELETE", "/admin/video"),
 };
 
 // Private files need the token, so they are fetched rather than linked to.

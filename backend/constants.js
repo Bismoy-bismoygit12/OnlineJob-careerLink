@@ -15,4 +15,6 @@ module.exports = {
   JOB_TYPES: ["Full-time", "Part-time"],
   DEGREES: ["BSC", "MSC"],
   DOCUMENT_KINDS: ["Certificate", "Academic transcript", "NID", "Other"],
+  INTERVIEW_KINDS: ["Online", "In person"],
+  INTERVIEW_MINUTES: [15, 30, 45, 60, 90, 120],
 };

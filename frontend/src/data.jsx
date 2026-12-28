@@ -4,8 +4,8 @@ import { admin, company, student } from "./api";
 // Each role works from a few small lists, loaded together and refreshed after every change.
 const loaders = {
   student: { profile: student.profile, jobs: () => student.jobs(), applied: student.applied, notifications: student.notifications, resume: student.resume, documents: student.documents },
-  company: { profile: company.profile, jobs: company.jobs, applications: company.applications },
-  admin: { statistics: admin.statistics, students: admin.students, companies: admin.companies, email: admin.email, ai: admin.ai },
+  company: { profile: company.profile, jobs: company.jobs, applications: company.applications, video: company.video },
+  admin: { statistics: admin.statistics, students: admin.students, companies: admin.companies, email: admin.email, ai: admin.ai, video: admin.video },
 };
 
 const DataContext = createContext(null);
@@ -36,17 +36,18 @@ export function DataProvider({ role, children }) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Runs a change, then refreshes. Resolves to true when the change went through.
+  // Runs a change, then refreshes. `done` is the message, or makes it from the answer. Resolves to true when the change went through.
   const act = useCallback(
     async (change, done, { reloadOnError = false } = {}) => {
+      let answer;
       try {
-        await change();
+        answer = await change();
       } catch (e) {
         setToast({ text: e.message, bad: true });
         if (reloadOnError) await load();
         return false;
       }
-      if (done) setToast({ text: done });
+      if (done) setToast({ text: typeof done === "function" ? done(answer) : done });
       await load();
       return true;
     },

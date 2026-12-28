@@ -679,17 +679,6 @@
   .docs li:nth-child(3)::after {
     transition-delay: 0.6s !important;
   }
-  .soon {
-    position: absolute;
-    right: 16px;
-    top: 17px;
-    padding: 4px 11px;
-    border-radius: 8px;
-    background: #ffe7b3;
-    color: #6a4300;
-    font-size: 14px;
-    font-weight: 600;
-  }
   .cal {
     display: flex;
     gap: 16px;

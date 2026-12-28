@@ -66,14 +66,12 @@ export default function Journey() {
               </li>
               <li>
                 <h3>Interview date</h3>
-                {/* Remove this tag when interview scheduling is live */}
-                <span className="soon">Coming soon</span>
-                <p>Sets a date, online or live</p>
+                <p>Sets a date, by video or in person</p>
                 <div className="scene cal">
                   <div className="days" aria-hidden="true">
                     {Array.from({ length: 14 }, (_, i) => <i key={i} className={i === 9 ? "pick" : undefined} />)}
                   </div>
-                  <div className="modes"><span>Online</span><span>Live</span></div>
+                  <div className="modes"><span>Online</span><span>In person</span></div>
                 </div>
               </li>
             </ol>

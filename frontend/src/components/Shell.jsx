@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
-  Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, Moon, SignOut, Sparkle, SquaresFour, Student, Sun, UserCircle, Users,
+  Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, Moon, SignOut, Sparkle, SquaresFour, Student, Sun, UserCircle, Users, VideoCamera,
 } from "@phosphor-icons/react";
 import { useAuth } from "../auth";
 import { DataProvider, useData } from "../data";
@@ -29,6 +29,7 @@ const NAV = {
     { to: "/admin/applicants", label: "Applicants", icon: Users, hue: "violet" },
     { to: "/admin/email", label: "Email", icon: EnvelopeSimple, hue: "orange" },
     { to: "/admin/ai", label: "AI", icon: Sparkle, hue: "teal" },
+    { to: "/admin/video", label: "Video", icon: VideoCamera, hue: "green" },
   ],
 };
 
@@ -154,7 +155,8 @@ function NextUp({ role }) {
   let next = null;
   if (role === "student") {
     const unread = data.notifications.find((n) => !n.isRead);
-    if (unread) next = { to: "/notifications", title: "New answer", text: unread.message, name: "New answer" };
+    const title = unread?.type.startsWith("interview") ? "Interview" : "New answer";
+    if (unread) next = { to: "/notifications", title, text: unread.message, name: title };
   } else if (role === "company") {
     const waiting = byStatus(data.applications, "Pending").at(-1);
     if (waiting) {

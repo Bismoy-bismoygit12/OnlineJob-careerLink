@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { homeFor, RequireRole, useAuth } from "./auth";
 import Shell from "./components/Shell";
@@ -13,6 +14,9 @@ import Jobs from "./pages/student/Jobs";
 import Notifications from "./pages/student/Notifications";
 import Profile from "./pages/student/Profile";
 import Resume from "./pages/student/Resume";
+
+// The video code is large, so it only loads for a call
+const Call = lazy(() => import("./pages/call/Call"));
 
 export default function App() {
   const { user } = useAuth();
@@ -39,6 +43,11 @@ export default function App() {
           <Route path="/company/jobs" element={<CompanyJobs />} />
           <Route path="/company/profile" element={<CompanyProfile />} />
         </Route>
+      </Route>
+
+      {/* Both roles open the same call */}
+      <Route element={<RequireRole role={user?.role} />}>
+        <Route path="/interview/:applicationId" element={<Suspense fallback={<p className="dim call">Loading</p>}><Call /></Suspense>} />
       </Route>
 
       <Route path="*" element={<Navigate to={homeFor(user)} replace />} />

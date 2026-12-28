@@ -67,6 +67,15 @@ module.exports = [
     last_used_at DATETIME NULL,
     last_error VARCHAR(500) NOT NULL DEFAULT ''`
   ),
+  // One row: the LiveKit server for video calls. `secrets` is encrypted, see utils/secretBox.js
+  table(
+    "video_settings",
+    `id TINYINT UNSIGNED PRIMARY KEY,
+    server_url VARCHAR(255) NOT NULL,
+    secrets TEXT NOT NULL,
+    last_checked_at DATETIME NULL,
+    last_error VARCHAR(500) NOT NULL DEFAULT ''`
+  ),
   table(
     "student_profiles",
     `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -181,6 +190,19 @@ module.exports = [
     PRIMARY KEY (application_id, document_id),
     FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
     FOREIGN KEY (document_id) REFERENCES student_documents (id) ON DELETE CASCADE`
+  ),
+  // At most one per application. `room` is the name of its LiveKit room.
+  table(
+    "interviews",
+    `application_id INT UNSIGNED PRIMARY KEY,
+    kind VARCHAR(20) NOT NULL,
+    starts_at DATETIME NOT NULL,
+    minutes SMALLINT UNSIGNED NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    note TEXT NOT NULL,
+    room CHAR(36) NOT NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE`
   ),
   table(
     "notifications",
