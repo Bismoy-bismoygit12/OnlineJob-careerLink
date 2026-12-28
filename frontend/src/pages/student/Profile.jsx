@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PencilSimple, Plus, Trash } from "@phosphor-icons/react";
+import { Briefcase, CaretRight, GraduationCap, PencilSimple, Plus, Trash, Wrench } from "@phosphor-icons/react";
 import { student } from "../../api";
 import { useAuth } from "../../auth";
 import { ConfirmButton, FileButton, Form, Orb, Panel, Sheet } from "../../components/ui";
@@ -11,7 +11,7 @@ const day = (value) => value?.slice(0, 10);
 
 const LISTS = {
   education: {
-    title: "Education", noun: "education", empty: "Add your degree so companies can see where you studied.",
+    title: "Education", icon: GraduationCap, hue: "blue", noun: "education", empty: "Add your degree so companies can see where you studied.",
     fields: [
       { name: "institute", label: "Institute", required: true },
       { name: "degree", label: "Degree", type: "select", options: DEGREES, half: true },
@@ -21,7 +21,7 @@ const LISTS = {
     heading: (e) => e.institute, detail: (e) => `${e.degree}, CGPA ${e.cgpa}, ${e.passingYear}`,
   },
   skills: {
-    title: "Skills", noun: "skill", empty: "Add your skills to see how well each job fits you.",
+    title: "Skills", icon: Wrench, hue: "orange", noun: "skill", empty: "Add your skills to see how well each job fits you.",
     fields: [
       { name: "skill", label: "Skill", type: "select", options: SKILLS },
       { name: "yearsOfExperience", label: "Years of experience", type: "number", min: 0, step: "0.5", required: true },
@@ -31,7 +31,7 @@ const LISTS = {
     detail: (s) => `${plural(s.yearsOfExperience, "year")}${s.relatedProjects ? `. ${s.relatedProjects}` : ""}`,
   },
   experience: {
-    title: "Work experience", noun: "experience", empty: "Internships and part-time work count too.",
+    title: "Work experience", icon: Briefcase, hue: "green", noun: "experience", empty: "Internships and part-time work count too.",
     fields: [
       { name: "companyName", label: "Company", required: true },
       { name: "position", label: "Position", required: true, half: true },
@@ -45,11 +45,17 @@ const LISTS = {
   },
 };
 
+// "Java, React and 2 more"
+function summary(items, heading) {
+  if (!items.length) return "Nothing added yet";
+  const rest = items.length - 2;
+  return items.slice(0, 2).map(heading).join(", ") + (rest > 0 ? ` and ${rest} more` : "");
+}
+
 export default function Profile() {
   const { profile, act } = useData();
   const { user } = useAuth();
-  const [editing, setEditing] = useState(null); // { list, item }
-  const list = editing && LISTS[editing.list];
+  const [open, setOpen] = useState(null); // a key of LISTS
 
   return (
     <div className="columns">
@@ -75,47 +81,70 @@ export default function Profile() {
         />
       </Panel>
 
-      <div className="stack">
-        {Object.entries(LISTS).map(([key, { title, noun, empty, heading, detail }]) => (
-          <Panel
-            key={key}
-            title={title}
-            action={<button className="btn" onClick={() => setEditing({ list: key })}><Plus weight="bold" aria-hidden="true" />Add {noun}</button>}
-          >
-            {profile[key].length ? (
-              <ul className="entries">
-                {profile[key].map((item) => (
-                  <li key={item._id}>
-                    <div><strong>{heading(item)}</strong><p className="dim">{detail(item)}</p></div>
-                    <button className="round" aria-label={`Edit ${heading(item)}`} onClick={() => setEditing({ list: key, item })}><PencilSimple weight="fill" /></button>
-                    <ConfirmButton
-                      className="round" label="Delete" title={`Delete ${noun}?`}
-                      text={`${heading(item)} will be removed from your profile.`}
-                      onConfirm={() => act(() => student[key].remove(item._id), "Deleted")}
-                    ><Trash weight="fill" /></ConfirmButton>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="dim">{empty}</p>}
-          </Panel>
+      <nav className="stack" aria-label="Profile sections">
+        {Object.entries(LISTS).map(([key, { title, icon: Icon, hue, heading }]) => (
+          <button key={key} type="button" className="section-button" aria-haspopup="dialog" onClick={() => setOpen(key)}>
+            <span className={`orb ${hue}`}><Icon weight="fill" aria-hidden="true" /></span>
+            <span className="section-text">
+              <strong>{title}</strong>
+              <span className="dim">{summary(profile[key], heading)}</span>
+            </span>
+            <CaretRight weight="bold" aria-hidden="true" />
+          </button>
         ))}
-      </div>
+      </nav>
 
-      {editing && (
-        <Sheet title={`${editing.item ? "Edit" : "Add"} ${list.noun}`} onClose={() => setEditing(null)}>
-          <Form
-            fields={list.fields}
-            values={editing.item && list.values ? list.values(editing.item) : editing.item}
-            submitLabel="Save"
-            onCancel={() => setEditing(null)}
-            onSubmit={async (data) => {
-              const calls = student[editing.list];
-              const saved = await act(() => (editing.item ? calls.update(editing.item._id, data) : calls.add(data)), "Saved");
-              if (saved) setEditing(null);
-            }}
-          />
-        </Sheet>
-      )}
+      {open && <Section key={open} name={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+// One section's entries, with its form in the same sheet. An empty section starts on the form.
+function Section({ name, onClose }) {
+  const { profile, act } = useData();
+  const { title, noun, empty, fields, values, heading, detail } = LISTS[name];
+  const items = profile[name];
+  const calls = student[name];
+  const [editing, setEditing] = useState(items.length ? null : {}); // {} adds, { item } edits
+
+  if (editing) {
+    const { item } = editing;
+    return (
+      <Sheet title={`${item ? "Edit" : "Add"} ${noun}`} onClose={onClose}>
+        <Form
+          fields={fields.map((field, i) => (i ? field : { ...field, autoFocus: true }))}
+          values={item && values ? values(item) : item}
+          submitLabel="Save"
+          onCancel={() => (items.length ? setEditing(null) : onClose())}
+          onSubmit={async (data) => {
+            const saved = await act(() => (item ? calls.update(item._id, data) : calls.add(data)), "Saved");
+            if (saved) setEditing(null);
+          }}
+        />
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet title={title} onClose={onClose}>
+      {items.length ? (
+        <ul className="entries">
+          {items.map((item) => (
+            <li key={item._id}>
+              <div><strong>{heading(item)}</strong><p className="dim">{detail(item)}</p></div>
+              <button className="round" aria-label={`Edit ${heading(item)}`} onClick={() => setEditing({ item })}><PencilSimple weight="fill" /></button>
+              <ConfirmButton
+                className="round" label="Delete" title={`Delete ${noun}?`}
+                text={`${heading(item)} will be removed from your profile.`}
+                onConfirm={() => act(() => calls.remove(item._id), "Deleted")}
+              ><Trash weight="fill" /></ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="dim">{empty}</p>}
+      <div className="sheet-foot row">
+        <button className="btn primary" autoFocus onClick={() => setEditing({})}><Plus weight="bold" aria-hidden="true" />Add {noun}</button>
+      </div>
+    </Sheet>
   );
 }
