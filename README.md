@@ -30,7 +30,7 @@ Open http://localhost:5173. The API runs on port 3000. The admin panel is at htt
 | `DATABASE_URL` | `${{MySQL.MYSQL_URL}}` |
 | `JWT_SECRET` | A long random string, see `.env.example` |
 | `ADMIN_EMAIL` | The admin's Gmail address |
-| `ADMIN_PASSWORD` | At least 10 characters |
+| `ADMIN_PASSWORD` | At least 10 characters. Only on your own computer, `ALLOW_SHORT_ADMIN_PASSWORD=true` allows a shorter one |
 | `UPLOADS_DIR` | `/data/uploads` |
 
 Railway runs `npm run build`, then `npm start`.

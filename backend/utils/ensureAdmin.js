@@ -10,7 +10,8 @@ const ensureAdmin = async () => {
     return;
   }
   const email = validate.email(process.env.ADMIN_EMAIL);
-  if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
+  // ALLOW_SHORT_ADMIN_PASSWORD is for a copy on your own computer. Never set it on the live site.
+  if (password.length < 10 && process.env.ALLOW_SHORT_ADMIN_PASSWORD !== "true") throw new Error("ADMIN_PASSWORD must be at least 10 characters");
 
   // Only the account in ADMIN_EMAIL is an admin; one set earlier loses its access.
   await query("UPDATE users SET is_active = (email = ?) WHERE role = 'admin'", [email]);
