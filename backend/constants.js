@@ -1,0 +1,17 @@
+// frontend/src/constants.js holds the same lists
+module.exports = {
+  SKILLS: [
+    "Java",
+    "Python",
+    "C / C++",
+    "JavaScript",
+    "MERN Stack",
+    "Full Stack",
+    "Frontend Developer",
+    "Backend Developer",
+    "DSA",
+    "Database (MongoDB, MySQL)",
+  ],
+  JOB_TYPES: ["Full-time", "Part-time"],
+  DEGREES: ["BSC", "MSC"],
+};

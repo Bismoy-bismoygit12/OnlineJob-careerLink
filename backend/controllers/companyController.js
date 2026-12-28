@@ -1,354 +1,137 @@
-const CompanyProfile = require("../models/CompanyProfile");
-const Job = require("../models/Job");
-const Application = require("../models/Application");
-const StudentProfile = require("../models/StudentProfile");
-const Notification = require("../models/Notification");
+const { query, transaction } = require("../db");
+const { SKILLS, JOB_TYPES } = require("../constants");
+const { findApplications } = require("../data/applications");
+const { findCompanyByUser, hasAppliedTo } = require("../data/companies");
+const { findJobs } = require("../data/jobs");
+const { notify } = require("../data/notifications");
+const { findStudent, findStudents } = require("../data/students");
+const { findUser } = require("../data/users");
 const { removeFile } = require("../utils/upload");
-const { hasAppliedTo } = require("../utils/access");
+const { choice, choices, httpError, id, number, text } = require("../utils/validate");
 
-// Get company profile
-const getProfile = async (req, res) => {
-  try {
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-    res.json(profile);
-  } catch (error) {
-    console.error("Get profile error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+const ownCompany = async (req) => {
+  const company = await findCompanyByUser(req.user._id);
+  if (!company) throw httpError(404, "Company profile not found");
+  return company;
 };
 
-// Update company profile
+const ownJob = async (req) => {
+  const [job] = await findJobs("j.id = ? AND c.user_id = ?", [id(req.params.jobId), req.user._id]);
+  if (!job) throw httpError(404, "Job not found");
+  return job;
+};
+
+const getProfile = async (req, res) => res.json(await ownCompany(req));
+
 const updateProfile = async (req, res) => {
-  try {
-    let profile = await CompanyProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new CompanyProfile({ userId: req.user._id });
-    }
-
-    const { companyName, address, description } = req.body;
-
-    if (companyName) profile.companyName = companyName;
-    if (address !== undefined) profile.address = address;
-    if (description !== undefined) profile.description = description;
-
-    await profile.save();
-    res.json({ message: "Profile updated", profile });
-  } catch (error) {
-    console.error("Update profile error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const company = await ownCompany(req);
+  const { companyName, address, description } = { ...company, ...req.body };
+  await query("UPDATE company_profiles SET company_name = ?, address = ?, description = ? WHERE id = ?", [
+    text(companyName, "Company name"),
+    text(address, "Address", { optional: true }),
+    text(description, "Description", { optional: true, max: 10000 }),
+    company._id,
+  ]);
+  res.json({ message: "Profile updated", profile: await ownCompany(req) });
 };
 
-// Upload company logo
 const uploadLogo = async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
-    }
-
-    let profile = await CompanyProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new CompanyProfile({ userId: req.user._id });
-    }
-
-    // Delete old logo if exists
-    removeFile(profile.logo);
-
-    profile.logo = `/uploads/logos/${req.file.filename}`;
-    await profile.save();
-
-    res.json({ message: "Logo uploaded", logoUrl: profile.logo });
-  } catch (error) {
-    console.error("Upload logo error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  if (!req.file) throw httpError(400, "No file uploaded");
+  const company = await ownCompany(req);
+  const logo = `/uploads/logos/${req.file.filename}`;
+  await query("UPDATE company_profiles SET logo = ? WHERE id = ?", [logo, company._id]);
+  removeFile(company.logo);
+  res.json({ message: "Logo uploaded", logoUrl: logo });
 };
 
-// Create job posting
+const jobValues = (body) => ({
+  columns: {
+    title: text(body.title, "Job title"),
+    description: text(body.description, "Description", { max: 10000 }),
+    salary: text(body.salary, "Salary", { max: 100 }),
+    position: text(body.position, "Position"),
+    job_type: choice(body.jobType, "Job type", JOB_TYPES),
+    experience_required: text(body.experienceRequired, "Experience", { max: 100 }),
+    number_of_positions: number(body.numberOfPositions, "Openings", { min: 1, max: 100000, whole: true }),
+    is_active: body.isActive !== false,
+  },
+  skills: choices(body.requiredSkills, "Skills", SKILLS),
+});
+
+const insertSkills = (query, jobId, skills) =>
+  query("INSERT INTO job_skills (job_id, skill) VALUES ?", [skills.map((skill) => [jobId, skill])]);
+
 const createJob = async (req, res) => {
-  try {
-    const {
-      title,
-      description,
-      requiredSkills,
-      salary,
-      position,
-      jobType,
-      experienceRequired,
-      numberOfPositions,
-    } = req.body;
-
-    if (!title || !description || !requiredSkills || !salary || !position || !jobType || !experienceRequired || !numberOfPositions) {
-      return res.status(400).json({ message: "All fields are required" });
-    }
-
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Company profile not found" });
-    }
-
-    const job = new Job({
-      companyId: profile._id,
-      title,
-      description,
-      requiredSkills: Array.isArray(requiredSkills) ? requiredSkills : [requiredSkills],
-      salary,
-      position,
-      jobType,
-      experienceRequired,
-      numberOfPositions: parseInt(numberOfPositions),
-    });
-
-    await job.save();
-    res.status(201).json({ message: "Job created", job });
-  } catch (error) {
-    console.error("Create job error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const { columns, skills } = jobValues(req.body || {});
+  const company = await ownCompany(req);
+  const jobId = await transaction(async (query) => {
+    const { insertId } = await query("INSERT INTO jobs SET ?", [{ ...columns, company_id: company._id, created_at: new Date() }]);
+    await insertSkills(query, insertId, skills);
+    return insertId;
+  });
+  const [job] = await findJobs("j.id = ?", [jobId]);
+  res.status(201).json({ message: "Job created", job });
 };
 
-// Get all jobs posted by company
-const getMyJobs = async (req, res) => {
-  try {
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Company profile not found" });
-    }
+const getMyJobs = async (req, res) => res.json(await findJobs("c.user_id = ?", [req.user._id]));
 
-    const jobs = await Job.find({ companyId: profile._id }).sort({ createdAt: -1 });
-    res.json(jobs);
-  } catch (error) {
-    console.error("Get my jobs error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Update job
 const updateJob = async (req, res) => {
-  try {
-    const { jobId } = req.params;
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-
-    const job = await Job.findOne({ _id: jobId, companyId: profile._id });
-    if (!job) {
-      return res.status(404).json({ message: "Job not found" });
-    }
-
-    const {
-      title,
-      description,
-      requiredSkills,
-      salary,
-      position,
-      jobType,
-      experienceRequired,
-      numberOfPositions,
-      isActive,
-    } = req.body;
-
-    if (title) job.title = title;
-    if (description) job.description = description;
-    if (requiredSkills) job.requiredSkills = Array.isArray(requiredSkills) ? requiredSkills : [requiredSkills];
-    if (salary) job.salary = salary;
-    if (position) job.position = position;
-    if (jobType) job.jobType = jobType;
-    if (experienceRequired) job.experienceRequired = experienceRequired;
-    if (numberOfPositions) job.numberOfPositions = parseInt(numberOfPositions);
-    if (isActive !== undefined) job.isActive = isActive;
-
-    await job.save();
-    res.json({ message: "Job updated", job });
-  } catch (error) {
-    console.error("Update job error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const job = await ownJob(req);
+  const { columns, skills } = jobValues({ ...job, ...req.body });
+  await transaction(async (query) => {
+    await query("UPDATE jobs SET ? WHERE id = ?", [columns, job._id]);
+    await query("DELETE FROM job_skills WHERE job_id = ?", [job._id]);
+    await insertSkills(query, job._id, skills);
+  });
+  res.json({ message: "Job updated", job: await ownJob(req) });
 };
 
-// Delete job
+// Its applications go with it
 const deleteJob = async (req, res) => {
-  try {
-    const { jobId } = req.params;
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-
-    const job = await Job.findOne({ _id: jobId, companyId: profile._id });
-    if (!job) {
-      return res.status(404).json({ message: "Job not found" });
-    }
-
-    await Application.deleteMany({ jobId: job._id });
-    await job.deleteOne();
-    res.json({ message: "Job deleted" });
-  } catch (error) {
-    console.error("Delete job error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const job = await ownJob(req);
+  await query("DELETE FROM jobs WHERE id = ?", [job._id]);
+  res.json({ message: "Job deleted" });
 };
 
-// Get applications for a job
+// Fills in each applicant's profile and email
+const withStudents = async (applications) => {
+  const students = await findStudents("id", [...new Set(applications.map((a) => a.studentId))]);
+  if (!students.length) return [];
+  const users = await query("SELECT id, email FROM users WHERE id IN (?)", [students.map((s) => s.userId)]);
+  const emails = new Map(users.map((u) => [String(u.id), u.email]));
+  const byId = new Map(students.map((s) => [s._id, { ...s, userId: { _id: s.userId, email: emails.get(s.userId) } }]));
+  return applications.map((a) => ({ ...a, studentId: byId.get(a.studentId) }));
+};
+
 const getJobApplications = async (req, res) => {
-  try {
-    const { jobId } = req.params;
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-
-    const job = await Job.findOne({ _id: jobId, companyId: profile._id });
-    if (!job) {
-      return res.status(404).json({ message: "Job not found" });
-    }
-
-    const applications = await Application.find({ jobId })
-      .populate({
-        path: "studentId",
-        populate: {
-          path: "userId",
-          select: "email",
-        },
-      })
-      .sort({ appliedAt: -1 });
-
-    res.json(applications);
-  } catch (error) {
-    console.error("Get job applications error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const job = await ownJob(req);
+  res.json(await withStudents(await findApplications("a.job_id = ?", [job._id])));
 };
 
-// Get all applications for company
 const getAllApplications = async (req, res) => {
-  try {
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Company profile not found" });
-    }
-
-    const jobs = await Job.find({ companyId: profile._id });
-    const jobIds = jobs.map((job) => job._id);
-
-    const applications = await Application.find({ jobId: { $in: jobIds } })
-      .populate({
-        path: "jobId",
-        select: "title requiredSkills jobType",
-      })
-      .populate({
-        path: "studentId",
-        populate: {
-          path: "userId",
-          select: "email",
-        },
-      })
-      .sort({ appliedAt: -1 });
-
-    res.json(applications);
-  } catch (error) {
-    console.error("Get all applications error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const company = await ownCompany(req);
+  res.json(await withStudents(await findApplications("j.company_id = ?", [company._id])));
 };
 
-// View student resume
 const viewStudentResume = async (req, res) => {
-  try {
-    const { studentId } = req.params;
-
-    const studentProfile = await StudentProfile.findById(studentId).populate("userId", "email");
-    if (!studentProfile) {
-      return res.status(404).json({ message: "Student profile not found" });
-    }
-    if (!(await hasAppliedTo(req.user._id, studentProfile._id))) {
-      return res.status(403).json({ message: "Access denied" });
-    }
-
-    res.json({
-      profile: studentProfile,
-      resume: {
-        generated: studentProfile.resume.generated,
-        uploaded: studentProfile.resume.uploaded,
-      },
-    });
-  } catch (error) {
-    console.error("View student resume error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const profile = await findStudent(id(req.params.studentId));
+  if (!profile) throw httpError(404, "Student profile not found");
+  if (!(await hasAppliedTo(req.user._id, profile._id))) throw httpError(403, "Access denied");
+  const { _id, email } = await findUser(profile.userId);
+  res.json({ profile: { ...profile, userId: { _id, email } }, resume: profile.resume });
 };
 
-// Approve application
-const approveApplication = async (req, res) => {
-  try {
-    const { applicationId } = req.params;
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-
-    const application = await Application.findById(applicationId).populate("jobId");
-    if (!application) {
-      return res.status(404).json({ message: "Application not found" });
-    }
-
-    // Check if job belongs to company
-    const job = await Job.findOne({ _id: application.jobId._id, companyId: profile._id });
-    if (!job) {
-      return res.status(403).json({ message: "Access denied" });
-    }
-
-    application.status = "Approved";
-    await application.save();
-
-    // Create notification for student
-    const studentProfile = await StudentProfile.findById(application.studentId);
-    if (studentProfile) {
-      const notification = new Notification({
-        userId: studentProfile.userId,
-        type: "application_approved",
-        message: `Your application for ${job.title} has been approved`,
-        relatedId: application._id,
-      });
-      await notification.save();
-    }
-
-    res.json({ message: "Application approved", application });
-  } catch (error) {
-    console.error("Approve application error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Reject application
-const rejectApplication = async (req, res) => {
-  try {
-    const { applicationId } = req.params;
-    const profile = await CompanyProfile.findOne({ userId: req.user._id });
-
-    const application = await Application.findById(applicationId).populate("jobId");
-    if (!application) {
-      return res.status(404).json({ message: "Application not found" });
-    }
-
-    // Check if job belongs to company
-    const job = await Job.findOne({ _id: application.jobId._id, companyId: profile._id });
-    if (!job) {
-      return res.status(403).json({ message: "Access denied" });
-    }
-
-    application.status = "Rejected";
-    await application.save();
-
-    // Create notification for student
-    const studentProfile = await StudentProfile.findById(application.studentId);
-    if (studentProfile) {
-      const notification = new Notification({
-        userId: studentProfile.userId,
-        type: "application_rejected",
-        message: `Your application for ${job.title} has been rejected`,
-        relatedId: application._id,
-      });
-      await notification.save();
-    }
-
-    res.json({ message: "Application rejected", application });
-  } catch (error) {
-    console.error("Reject application error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+const decideApplication = (status) => async (req, res) => {
+  const company = await ownCompany(req);
+  const [application] = await findApplications("a.id = ? AND j.company_id = ?", [id(req.params.applicationId), company._id]);
+  if (!application) throw httpError(404, "Application not found");
+  const { userId } = await findStudent(application.studentId);
+  const word = status.toLowerCase();
+  await transaction(async (query) => {
+    await query("UPDATE applications SET status = ? WHERE id = ?", [status, application._id]);
+    await notify(query, userId, `application_${word}`, `Your application for ${application.jobId.title} has been ${word}`);
+  });
+  res.json({ message: `Application ${word}`, application: { ...application, status } });
 };
 
 module.exports = {
@@ -362,7 +145,6 @@ module.exports = {
   getJobApplications,
   getAllApplications,
   viewStudentResume,
-  approveApplication,
-  rejectApplication,
+  approveApplication: decideApplication("Approved"),
+  rejectApplication: decideApplication("Rejected"),
 };
-

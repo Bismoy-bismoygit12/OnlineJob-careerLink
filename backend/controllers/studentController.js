@@ -1,567 +1,201 @@
-const StudentProfile = require("../models/StudentProfile");
-const Job = require("../models/Job");
-const Application = require("../models/Application");
-const Notification = require("../models/Notification");
+const { one, query } = require("../db");
+const { DEGREES, JOB_TYPES, SKILLS } = require("../constants");
+const { findApplications } = require("../data/applications");
+const { findJobs } = require("../data/jobs");
+const { toNotification } = require("../data/notifications");
+const { findStudentByUser } = require("../data/students");
 const { removeFile } = require("../utils/upload");
+const { choice, date, httpError, id, number, text } = require("../utils/validate");
 
-// Get student profile
-const getProfile = async (req, res) => {
-  try {
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-    res.json(profile);
-  } catch (error) {
-    console.error("Get profile error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+const ownProfile = async (req) => {
+  const profile = await findStudentByUser(req.user._id);
+  if (!profile) throw httpError(404, "Profile not found");
+  return profile;
 };
 
-// Update personal details
+const getProfile = async (req, res) => res.json(await ownProfile(req));
+
 const updatePersonalDetails = async (req, res) => {
-  try {
-    let profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new StudentProfile({ userId: req.user._id });
-    }
-
-    const { firstName, lastName, phone, address } = req.body;
-
-    profile.personalDetails = {
-      firstName: firstName ?? profile.personalDetails.firstName,
-      lastName: lastName ?? profile.personalDetails.lastName,
-      phone: phone ?? profile.personalDetails.phone,
-      address: address ?? profile.personalDetails.address,
-      profileImage: profile.personalDetails.profileImage,
-    };
-
-    await profile.save();
-    res.json({ message: "Personal details updated", profile });
-  } catch (error) {
-    console.error("Update personal details error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const profile = await ownProfile(req);
+  const details = { ...profile.personalDetails, ...req.body };
+  await query("UPDATE student_profiles SET first_name = ?, last_name = ?, phone = ?, address = ? WHERE id = ?", [
+    text(details.firstName, "First name", { optional: true, max: 100 }),
+    text(details.lastName, "Last name", { optional: true, max: 100 }),
+    text(details.phone, "Phone", { optional: true, max: 50 }),
+    text(details.address, "Address", { optional: true }),
+    profile._id,
+  ]);
+  res.json({ message: "Personal details updated", profile: await ownProfile(req) });
 };
 
-// Upload profile image
 const uploadProfileImage = async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
-    }
-
-    let profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new StudentProfile({ userId: req.user._id });
-    }
-
-    // Delete old image if exists
-    removeFile(profile.personalDetails.profileImage);
-
-    profile.personalDetails.profileImage = `/uploads/profiles/${req.file.filename}`;
-    await profile.save();
-
-    res.json({ message: "Profile image uploaded", imageUrl: profile.personalDetails.profileImage });
-  } catch (error) {
-    console.error("Upload profile image error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  if (!req.file) throw httpError(400, "No file uploaded");
+  const profile = await ownProfile(req);
+  const imageUrl = `/uploads/profiles/${req.file.filename}`;
+  await query("UPDATE student_profiles SET profile_image = ? WHERE id = ?", [imageUrl, profile._id]);
+  removeFile(profile.personalDetails.profileImage);
+  res.json({ message: "Profile image uploaded", imageUrl });
 };
 
-// Add education
-const addEducation = async (req, res) => {
-  try {
-    const { institute, degree, cgpa, passingYear } = req.body;
+// Education, skills and experience work the same way: a table and a check that returns its columns.
+const profileList = ({ key, table, label, columns }) => {
+  const own = async (req) => {
+    const profile = await ownProfile(req);
+    const item = profile[key].find((entry) => entry._id === req.params.itemId);
+    if (!item) throw httpError(404, `${label} not found`);
+    return item;
+  };
+  const answer = async (req, res, word) => res.json({ message: `${label} ${word}`, profile: await ownProfile(req) });
 
-    // Validation
-    if (!institute || !degree || !cgpa || !passingYear) {
-      return res.status(400).json({ message: "All fields are required" });
-    }
-
-    // Validate CGPA is numeric
-    if (isNaN(cgpa) || parseFloat(cgpa) < 0 || parseFloat(cgpa) > 10) {
-      return res.status(400).json({ message: "CGPA must be a number between 0 and 10" });
-    }
-
-    // Validate passing year is numeric
-    if (isNaN(passingYear) || parseInt(passingYear) < 1900) {
-      return res.status(400).json({ message: "Passing year must be a valid number" });
-    }
-
-    let profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new StudentProfile({ userId: req.user._id });
-    }
-
-    profile.education.push({
-      institute,
-      degree,
-      cgpa: parseFloat(cgpa),
-      passingYear: parseInt(passingYear),
-    });
-
-    await profile.save();
-    res.json({ message: "Education added", profile });
-  } catch (error) {
-    console.error("Add education error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  return {
+    add: async (req, res) => {
+      const values = columns(req.body || {});
+      const profile = await ownProfile(req);
+      await query("INSERT INTO ?? SET ?", [table, { ...values, student_id: profile._id }]);
+      await answer(req, res, "added");
+    },
+    update: async (req, res) => {
+      const item = await own(req);
+      await query("UPDATE ?? SET ? WHERE id = ?", [table, columns({ ...item, ...req.body }), item._id]);
+      await answer(req, res, "updated");
+    },
+    remove: async (req, res) => {
+      const item = await own(req);
+      await query("DELETE FROM ?? WHERE id = ?", [table, item._id]);
+      await answer(req, res, "deleted");
+    },
+  };
 };
 
-// Update education
-const updateEducation = async (req, res) => {
-  try {
-    const { educationId } = req.params;
-    const { institute, degree, cgpa, passingYear } = req.body;
+const education = profileList({
+  key: "education",
+  table: "student_education",
+  label: "Education",
+  columns: (body) => ({
+    institute: text(body.institute, "Institute"),
+    degree: choice(body.degree, "Degree", DEGREES),
+    cgpa: number(body.cgpa, "CGPA", { min: 0, max: 10 }),
+    passing_year: number(body.passingYear, "Passing year", { min: 1900, max: new Date().getFullYear() + 10, whole: true }),
+  }),
+});
 
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
+const skills = profileList({
+  key: "skills",
+  table: "student_skills",
+  label: "Skill",
+  columns: (body) => ({
+    skill: choice(body.skill, "Skill", SKILLS),
+    years_of_experience: number(body.yearsOfExperience, "Years of experience", { min: 0, max: 80 }),
+    related_projects: text(body.relatedProjects, "Projects", { optional: true, max: 5000 }),
+  }),
+});
 
-    const education = profile.education.id(educationId);
-    if (!education) {
-      return res.status(404).json({ message: "Education not found" });
-    }
+const experience = profileList({
+  key: "experience",
+  table: "student_experience",
+  label: "Experience",
+  columns: (body) => {
+    const start = date(body.startDate, "Start date");
+    const end = date(body.endDate, "End date");
+    if (end < start) throw httpError(400, "End date must be after the start date");
+    return {
+      company_name: text(body.companyName, "Company"),
+      role: text(body.role, "Role"),
+      position: text(body.position, "Position"),
+      start_date: start,
+      end_date: end,
+    };
+  },
+});
 
-    if (institute) education.institute = institute;
-    if (degree) education.degree = degree;
-    if (cgpa !== undefined) {
-      if (isNaN(cgpa) || parseFloat(cgpa) < 0 || parseFloat(cgpa) > 10) {
-        return res.status(400).json({ message: "CGPA must be a number between 0 and 10" });
-      }
-      education.cgpa = parseFloat(cgpa);
-    }
-    if (passingYear !== undefined) {
-      if (isNaN(passingYear)) {
-        return res.status(400).json({ message: "Passing year must be a valid number" });
-      }
-      education.passingYear = parseInt(passingYear);
-    }
-
-    await profile.save();
-    res.json({ message: "Education updated", profile });
-  } catch (error) {
-    console.error("Update education error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Delete education
-const deleteEducation = async (req, res) => {
-  try {
-    const { educationId } = req.params;
-
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
-    profile.education.pull(educationId);
-    await profile.save();
-
-    res.json({ message: "Education deleted", profile });
-  } catch (error) {
-    console.error("Delete education error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Add skill
-const addSkill = async (req, res) => {
-  try {
-    const { skill, yearsOfExperience, relatedProjects } = req.body;
-
-    if (!skill || yearsOfExperience === undefined) {
-      return res.status(400).json({ message: "Skill and years of experience are required" });
-    }
-
-    if (isNaN(yearsOfExperience) || parseFloat(yearsOfExperience) < 0) {
-      return res.status(400).json({ message: "Years of experience must be a valid number" });
-    }
-
-    let profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new StudentProfile({ userId: req.user._id });
-    }
-
-    profile.skills.push({
-      skill,
-      yearsOfExperience: parseFloat(yearsOfExperience),
-      relatedProjects: relatedProjects || "",
-    });
-
-    await profile.save();
-    res.json({ message: "Skill added", profile });
-  } catch (error) {
-    console.error("Add skill error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Update skill
-const updateSkill = async (req, res) => {
-  try {
-    const { skillId } = req.params;
-    const { skill, yearsOfExperience, relatedProjects } = req.body;
-
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
-    const skillItem = profile.skills.id(skillId);
-    if (!skillItem) {
-      return res.status(404).json({ message: "Skill not found" });
-    }
-
-    if (skill) skillItem.skill = skill;
-    if (yearsOfExperience !== undefined) {
-      if (isNaN(yearsOfExperience) || parseFloat(yearsOfExperience) < 0) {
-        return res.status(400).json({ message: "Years of experience must be a valid number" });
-      }
-      skillItem.yearsOfExperience = parseFloat(yearsOfExperience);
-    }
-    if (relatedProjects !== undefined) skillItem.relatedProjects = relatedProjects;
-
-    await profile.save();
-    res.json({ message: "Skill updated", profile });
-  } catch (error) {
-    console.error("Update skill error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Delete skill
-const deleteSkill = async (req, res) => {
-  try {
-    const { skillId } = req.params;
-
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
-    profile.skills.pull(skillId);
-    await profile.save();
-
-    res.json({ message: "Skill deleted", profile });
-  } catch (error) {
-    console.error("Delete skill error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Add experience
-const addExperience = async (req, res) => {
-  try {
-    const { companyName, role, position, startDate, endDate } = req.body;
-
-    if (!companyName || !role || !position || !startDate || !endDate) {
-      return res.status(400).json({ message: "All fields are required" });
-    }
-
-    let profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new StudentProfile({ userId: req.user._id });
-    }
-
-    profile.experience.push({
-      companyName,
-      role,
-      position,
-      startDate: new Date(startDate),
-      endDate: new Date(endDate),
-    });
-
-    await profile.save();
-    res.json({ message: "Experience added", profile });
-  } catch (error) {
-    console.error("Add experience error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Update experience
-const updateExperience = async (req, res) => {
-  try {
-    const { experienceId } = req.params;
-    const { companyName, role, position, startDate, endDate } = req.body;
-
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
-    const experience = profile.experience.id(experienceId);
-    if (!experience) {
-      return res.status(404).json({ message: "Experience not found" });
-    }
-
-    if (companyName) experience.companyName = companyName;
-    if (role) experience.role = role;
-    if (position) experience.position = position;
-    if (startDate) experience.startDate = new Date(startDate);
-    if (endDate) experience.endDate = new Date(endDate);
-
-    await profile.save();
-    res.json({ message: "Experience updated", profile });
-  } catch (error) {
-    console.error("Update experience error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Delete experience
-const deleteExperience = async (req, res) => {
-  try {
-    const { experienceId } = req.params;
-
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
-    profile.experience.pull(experienceId);
-    await profile.save();
-
-    res.json({ message: "Experience deleted", profile });
-  } catch (error) {
-    console.error("Delete experience error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Upload resume
 const uploadResume = async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
-    }
-
-    let profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      profile = new StudentProfile({ userId: req.user._id });
-    }
-
-    // Delete old resume if exists
-    removeFile(profile.resume.uploaded);
-
-    profile.resume.uploaded = `/uploads/resumes/${req.file.filename}`;
-    await profile.save();
-
-    res.json({ message: "Resume uploaded", resumeUrl: profile.resume.uploaded });
-  } catch (error) {
-    console.error("Upload resume error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  if (!req.file) throw httpError(400, "No file uploaded");
+  const profile = await ownProfile(req);
+  const resumeUrl = `/uploads/resumes/${req.file.filename}`;
+  await query("UPDATE student_profiles SET resume_uploaded = ? WHERE id = ?", [resumeUrl, profile._id]);
+  removeFile(profile.resume.uploaded);
+  res.json({ message: "Resume uploaded", resumeUrl });
 };
 
-// Generate resume (simple text-based resume from profile data)
+// A plain text resume from the profile
 const generateResume = async (req, res) => {
-  try {
-    const profile = await StudentProfile.findOne({ userId: req.user._id }).populate("userId");
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
+  const profile = await ownProfile(req);
+  const { firstName, lastName, phone, address } = profile.personalDetails;
+  const name = [firstName, lastName].filter(Boolean).join(" ");
+  const section = (title, lines) => (lines.length ? `\n${title}\n${"-".repeat(title.length)}\n${lines.join("\n")}\n` : "");
 
-    // Generate simple resume text
-    let resumeText = `RESUME\n`;
-    resumeText += `===================\n\n`;
-    resumeText += `Email: ${profile.userId.email}\n\n`;
+  const resume =
+    [
+      "RESUME",
+      "===================",
+      `Email: ${req.user.email}`,
+      name && `Name: ${name}`,
+      phone && `Phone: ${phone}`,
+      address && `Address: ${address}`,
+    ]
+      .filter(Boolean)
+      .join("\n") +
+    "\n" +
+    section("EDUCATION", profile.education.map((e) => `${e.degree} - ${e.institute}\nCGPA: ${e.cgpa}, Passing Year: ${e.passingYear}`)) +
+    section(
+      "SKILLS",
+      profile.skills.map((s) => `${s.skill} - ${s.yearsOfExperience} years${s.relatedProjects ? `\n  Projects: ${s.relatedProjects}` : ""}`)
+    ) +
+    section("EXPERIENCE", profile.experience.map((e) => `${e.position} at ${e.companyName}\nRole: ${e.role}\nDuration: ${e.startDate} to ${e.endDate}`));
 
-    if (profile.personalDetails.firstName || profile.personalDetails.lastName) {
-      resumeText += `Name: ${profile.personalDetails.firstName} ${profile.personalDetails.lastName}\n`;
-    }
-    if (profile.personalDetails.phone) {
-      resumeText += `Phone: ${profile.personalDetails.phone}\n`;
-    }
-    if (profile.personalDetails.address) {
-      resumeText += `Address: ${profile.personalDetails.address}\n`;
-    }
-    resumeText += `\n`;
-
-    if (profile.education.length > 0) {
-      resumeText += `EDUCATION\n`;
-      resumeText += `----------\n`;
-      profile.education.forEach((edu) => {
-        resumeText += `${edu.degree} - ${edu.institute}\n`;
-        resumeText += `CGPA: ${edu.cgpa}, Passing Year: ${edu.passingYear}\n\n`;
-      });
-    }
-
-    if (profile.skills.length > 0) {
-      resumeText += `SKILLS\n`;
-      resumeText += `------\n`;
-      profile.skills.forEach((skill) => {
-        resumeText += `${skill.skill} - ${skill.yearsOfExperience} years\n`;
-        if (skill.relatedProjects) {
-          resumeText += `  Projects: ${skill.relatedProjects}\n`;
-        }
-      });
-      resumeText += `\n`;
-    }
-
-    if (profile.experience.length > 0) {
-      resumeText += `EXPERIENCE\n`;
-      resumeText += `----------\n`;
-      profile.experience.forEach((exp) => {
-        resumeText += `${exp.position} at ${exp.companyName}\n`;
-        resumeText += `Role: ${exp.role}\n`;
-        resumeText += `Duration: ${exp.startDate.toDateString()} - ${exp.endDate.toDateString()}\n\n`;
-      });
-    }
-
-    // Save generated resume
-    profile.resume.generated = resumeText;
-    await profile.save();
-
-    res.json({ message: "Resume generated", resume: resumeText });
-  } catch (error) {
-    console.error("Generate resume error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  await query("UPDATE student_profiles SET resume_generated = ? WHERE id = ?", [resume, profile._id]);
+  res.json({ message: "Resume generated", resume });
 };
 
-// Browse jobs
 const browseJobs = async (req, res) => {
-  try {
-    const { jobType } = req.query;
-    const query = { isActive: true };
-
-    if (jobType) {
-      query.jobType = jobType;
-    }
-
-    const jobs = await Job.find(query)
-      .populate("companyId", "companyName logo")
-      .sort({ createdAt: -1 });
-
-    res.json(jobs);
-  } catch (error) {
-    console.error("Browse jobs error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const { jobType } = req.query;
+  if (!jobType) return res.json(await findJobs("j.is_active = 1"));
+  res.json(await findJobs("j.is_active = 1 AND j.job_type = ?", [choice(jobType, "Job type", JOB_TYPES)]));
 };
 
-// Apply for job
 const applyForJob = async (req, res) => {
+  const [job] = await findJobs("j.id = ? AND j.is_active = 1", [id(req.params.jobId)]);
+  if (!job) throw httpError(404, "Job not found");
+  const profile = await ownProfile(req);
   try {
-    const { jobId } = req.params;
-
-    const job = await Job.findById(jobId);
-    if (!job || !job.isActive) {
-      return res.status(404).json({ message: "Job not found" });
-    }
-
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
-    // Check if already applied
-    const existingApplication = await Application.findOne({
-      jobId,
-      studentId: profile._id,
-    });
-
-    if (existingApplication) {
-      return res.status(400).json({ message: "Already applied for this job" });
-    }
-
-    const application = new Application({
-      jobId,
-      studentId: profile._id,
-    });
-
-    await application.save();
+    const { insertId } = await query("INSERT INTO applications (job_id, student_id, applied_at) VALUES (?, ?, ?)", [
+      job._id,
+      profile._id,
+      new Date(),
+    ]);
+    const [application] = await findApplications("a.id = ?", [insertId]);
     res.json({ message: "Application submitted", application });
   } catch (error) {
-    console.error("Apply for job error:", error);
-    res.status(500).json({ message: "Server error" });
+    if (error.code === "ER_DUP_ENTRY") throw httpError(400, "Already applied for this job");
+    throw error;
   }
 };
 
-// Get applied jobs
 const getAppliedJobs = async (req, res) => {
-  try {
-    const profile = await StudentProfile.findOne({ userId: req.user._id });
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
-    const applications = await Application.find({ studentId: profile._id })
-      .populate({
-        path: "jobId",
-        populate: {
-          path: "companyId",
-          select: "companyName logo",
-        },
-      })
-      .sort({ appliedAt: -1 });
-
-    res.json({
-      totalApplications: applications.length,
-      applications,
-    });
-  } catch (error) {
-    console.error("Get applied jobs error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const profile = await ownProfile(req);
+  const applications = await findApplications("a.student_id = ?", [profile._id]);
+  res.json({ totalApplications: applications.length, applications });
 };
 
-// Get notifications
 const getNotifications = async (req, res) => {
-  try {
-    const notifications = await Notification.find({ userId: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(50);
-
-    res.json(notifications);
-  } catch (error) {
-    console.error("Get notifications error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const rows = await query("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 50", [req.user._id]);
+  res.json(rows.map(toNotification));
 };
 
-// Mark notification as read
 const markNotificationRead = async (req, res) => {
-  try {
-    const { notificationId } = req.params;
-
-    const notification = await Notification.findOne({
-      _id: notificationId,
-      userId: req.user._id,
-    });
-
-    if (!notification) {
-      return res.status(404).json({ message: "Notification not found" });
-    }
-
-    notification.isRead = true;
-    await notification.save();
-
-    res.json({ message: "Notification marked as read", notification });
-  } catch (error) {
-    console.error("Mark notification read error:", error);
-    res.status(500).json({ message: "Server error" });
-  }
+  const row = await one("SELECT * FROM notifications WHERE id = ? AND user_id = ?", [id(req.params.notificationId), req.user._id]);
+  if (!row) throw httpError(404, "Notification not found");
+  await query("UPDATE notifications SET is_read = 1 WHERE id = ?", [row.id]);
+  res.json({ message: "Notification marked as read", notification: toNotification({ ...row, is_read: 1 }) });
 };
 
 module.exports = {
   getProfile,
   updatePersonalDetails,
   uploadProfileImage,
-  addEducation,
-  updateEducation,
-  deleteEducation,
-  addSkill,
-  updateSkill,
-  deleteSkill,
-  addExperience,
-  updateExperience,
-  deleteExperience,
+  education,
+  skills,
+  experience,
   uploadResume,
   generateResume,
   browseJobs,
@@ -570,4 +204,3 @@ module.exports = {
   getNotifications,
   markNotificationRead,
 };
-

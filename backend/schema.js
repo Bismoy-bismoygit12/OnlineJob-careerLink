@@ -1,0 +1,114 @@
+// Created on start when missing. Deleting a user removes everything that belongs to it.
+// Works on MySQL 5.7 and later and on MariaDB, the two servers WAMP comes with.
+const table = (name, columns) =>
+  `CREATE TABLE IF NOT EXISTS ${name} (${columns}) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
+
+module.exports = [
+  table(
+    "users",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(191) NOT NULL UNIQUE,
+    password VARCHAR(100) NOT NULL,
+    role ENUM('student', 'company', 'admin') NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    is_approved TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL`
+  ),
+  table(
+    "student_profiles",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL UNIQUE,
+    first_name VARCHAR(100) NOT NULL DEFAULT '',
+    last_name VARCHAR(100) NOT NULL DEFAULT '',
+    phone VARCHAR(50) NOT NULL DEFAULT '',
+    address VARCHAR(255) NOT NULL DEFAULT '',
+    profile_image VARCHAR(255) NOT NULL DEFAULT '',
+    resume_uploaded VARCHAR(255) NOT NULL DEFAULT '',
+    resume_generated MEDIUMTEXT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
+  table(
+    "student_education",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    student_id INT UNSIGNED NOT NULL,
+    institute VARCHAR(255) NOT NULL,
+    degree VARCHAR(20) NOT NULL,
+    cgpa DECIMAL(4,2) NOT NULL,
+    passing_year SMALLINT UNSIGNED NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  table(
+    "student_skills",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    student_id INT UNSIGNED NOT NULL,
+    skill VARCHAR(100) NOT NULL,
+    years_of_experience DECIMAL(4,1) NOT NULL,
+    related_projects TEXT NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  table(
+    "student_experience",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    student_id INT UNSIGNED NOT NULL,
+    company_name VARCHAR(255) NOT NULL,
+    role VARCHAR(255) NOT NULL,
+    position VARCHAR(255) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  table(
+    "company_profiles",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL UNIQUE,
+    company_name VARCHAR(255) NOT NULL,
+    logo VARCHAR(255) NOT NULL DEFAULT '',
+    address VARCHAR(255) NOT NULL DEFAULT '',
+    description TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
+  table(
+    "jobs",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    company_id INT UNSIGNED NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
+    salary VARCHAR(100) NOT NULL,
+    position VARCHAR(255) NOT NULL,
+    job_type VARCHAR(20) NOT NULL,
+    experience_required VARCHAR(100) NOT NULL,
+    number_of_positions INT UNSIGNED NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (company_id) REFERENCES company_profiles (id) ON DELETE CASCADE`
+  ),
+  table(
+    "job_skills",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    job_id INT UNSIGNED NOT NULL,
+    skill VARCHAR(100) NOT NULL,
+    UNIQUE KEY job_skill (job_id, skill),
+    FOREIGN KEY (job_id) REFERENCES jobs (id) ON DELETE CASCADE`
+  ),
+  table(
+    "applications",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    job_id INT UNSIGNED NOT NULL,
+    student_id INT UNSIGNED NOT NULL,
+    status ENUM('Pending', 'Approved', 'Rejected') NOT NULL DEFAULT 'Pending',
+    applied_at DATETIME NOT NULL,
+    UNIQUE KEY one_application (job_id, student_id),
+    FOREIGN KEY (job_id) REFERENCES jobs (id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  table(
+    "notifications",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
+];

@@ -6,15 +6,9 @@ const {
   getProfile,
   updatePersonalDetails,
   uploadProfileImage,
-  addEducation,
-  updateEducation,
-  deleteEducation,
-  addSkill,
-  updateSkill,
-  deleteSkill,
-  addExperience,
-  updateExperience,
-  deleteExperience,
+  education,
+  skills,
+  experience,
   uploadResume,
   generateResume,
   browseJobs,
@@ -34,19 +28,19 @@ router.put("/profile/personal-details", updatePersonalDetails);
 router.post("/profile/image", upload.single("profileImage"), uploadProfileImage);
 
 // Education routes
-router.post("/education", addEducation);
-router.put("/education/:educationId", updateEducation);
-router.delete("/education/:educationId", deleteEducation);
+router.post("/education", education.add);
+router.put("/education/:itemId", education.update);
+router.delete("/education/:itemId", education.remove);
 
 // Skills routes
-router.post("/skills", addSkill);
-router.put("/skills/:skillId", updateSkill);
-router.delete("/skills/:skillId", deleteSkill);
+router.post("/skills", skills.add);
+router.put("/skills/:itemId", skills.update);
+router.delete("/skills/:itemId", skills.remove);
 
 // Experience routes
-router.post("/experience", addExperience);
-router.put("/experience/:experienceId", updateExperience);
-router.delete("/experience/:experienceId", deleteExperience);
+router.post("/experience", experience.add);
+router.put("/experience/:itemId", experience.update);
+router.delete("/experience/:itemId", experience.remove);
 
 // Resume routes
 router.post("/resume/upload", upload.single("resume"), uploadResume);

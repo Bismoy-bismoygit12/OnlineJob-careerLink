@@ -3,7 +3,7 @@ require("dotenv").config({ quiet: true });
 const express = require("express");
 const path = require("path");
 const multer = require("multer");
-const connectDB = require("./db");
+const { connectDB } = require("./db");
 const ensureAdmin = require("./utils/ensureAdmin");
 const { uploadsDir } = require("./utils/upload");
 
@@ -35,8 +35,11 @@ app.use((err, req, res, next) => {
   if (err.code === "LIMIT_FILE_SIZE") {
     return res.status(400).json({ message: "File is larger than 5 MB" });
   }
-  if (err instanceof multer.MulterError || err.status === 400) {
+  if (err instanceof multer.MulterError) {
     return res.status(400).json({ message: err.message });
+  }
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ message: err.message });
   }
   console.error(err);
   res.status(500).json({ message: "Server error" });
@@ -48,6 +51,6 @@ connectDB()
   .then(ensureAdmin)
   .then(() => app.listen(PORT, () => console.log(`Server running on port ${PORT}`)))
   .catch((error) => {
-    console.error("Could not start:", error.message);
+    console.error("Could not start:", error.code === "ECONNREFUSED" ? "MySQL is not running at that address" : error.message);
     process.exit(1);
   });

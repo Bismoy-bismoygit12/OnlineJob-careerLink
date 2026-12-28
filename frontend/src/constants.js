@@ -1,4 +1,4 @@
-// Must match the lists in backend/models
+// Must match backend/constants.js
 export const SKILLS = [
   "Java",
   "Python",

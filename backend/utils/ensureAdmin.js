@@ -1,30 +1,32 @@
-const User = require("../models/User");
+const { query } = require("../db");
+const { checkPassword, findLogin, hashPassword } = require("../data/users");
+const validate = require("./validate");
 
 // Creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD, or updates its password.
 const ensureAdmin = async () => {
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
-
-  if (!email || !password) {
+  if (!process.env.ADMIN_EMAIL || !password) {
     console.warn("ADMIN_EMAIL / ADMIN_PASSWORD not set: admin login is disabled");
     return;
   }
-  if (password.length < 10) {
-    throw new Error("ADMIN_PASSWORD must be at least 10 characters");
-  }
+  const email = validate.email(process.env.ADMIN_EMAIL);
+  if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
 
-  const user = await User.findOne({ email });
-  if (!user) {
-    await User.create({ email, password, role: "admin", isApproved: true });
+  const found = await findLogin(email);
+  if (!found) {
+    await query("INSERT INTO users (email, password, role, is_approved, created_at) VALUES (?, ?, 'admin', 1, ?)", [
+      email,
+      await hashPassword(password),
+      new Date(),
+    ]);
     return;
   }
   // Never promote an ordinary account: whoever registered it may hold a valid token.
-  if (user.role !== "admin") {
+  if (found.user.role !== "admin") {
     throw new Error("ADMIN_EMAIL already belongs to a student or company account");
   }
-  if (!(await user.comparePassword(password))) {
-    user.password = password;
-    await user.save();
+  if (!(await checkPassword(password, found.hash))) {
+    await query("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(password), found.user._id]);
   }
 };
 

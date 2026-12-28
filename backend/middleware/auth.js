@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
-const User = require("../models/User");
+const { findUser } = require("../data/users");
+const { id } = require("../utils/validate");
 
 // Without JWT_SECRET a random one is used, so everyone is signed out on each restart.
 if (!process.env.JWT_SECRET) {
@@ -10,25 +11,24 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(48).toString("he
 
 // Verify JWT token
 const authenticate = async (req, res, next) => {
-  try {
-    const token = req.header("Authorization")?.replace("Bearer ", "");
-
-    if (!token) {
-      return res.status(401).json({ message: "No token, authorization denied" });
-    }
-
-    const decoded = jwt.verify(token, JWT_SECRET);
-    const user = await User.findById(decoded.userId).select("-password");
-
-    if (!user || !user.isActive) {
-      return res.status(401).json({ message: "Invalid or inactive token" });
-    }
-
-    req.user = user;
-    next();
-  } catch (error) {
-    res.status(401).json({ message: "Token is not valid" });
+  const token = req.header("Authorization")?.replace("Bearer ", "");
+  if (!token) {
+    return res.status(401).json({ message: "No token, authorization denied" });
   }
+
+  let userId;
+  try {
+    userId = id(jwt.verify(token, JWT_SECRET).userId);
+  } catch {
+    return res.status(401).json({ message: "Token is not valid" });
+  }
+
+  const user = await findUser(userId);
+  if (!user?.isActive) {
+    return res.status(401).json({ message: "Invalid or inactive token" });
+  }
+  req.user = user;
+  next();
 };
 
 // Role-based authorization
