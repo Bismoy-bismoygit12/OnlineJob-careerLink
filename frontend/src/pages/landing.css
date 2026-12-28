@@ -1,0 +1,106 @@
+.land { --dim: rgb(255 255 255 / 0.78); --display: "Gabarito Variable", "Inter Variable", system-ui, sans-serif; --shade: transparent; font-size: 17px; overflow-x: clip; }
+[data-theme="glass"] .land { --ground: #2b2421; --band: #3b322d; --pane: rgb(52 44 39 / 0.72); }
+[data-theme="dark"] .land { --ground: #141217; --band: #1e1b22; --pane: rgb(22 19 27 / 0.82); --shade: rgb(16 13 20 / 0.74); }
+.land { background: var(--ground); }
+.land-wrap { width: min(1240px, 100%); margin-inline: auto; padding-inline: 32px; }
+.land h1, .land h2 { font-family: var(--display); font-weight: 600; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
+.land h1 { font-size: clamp(38px, 4.7vw, 66px); }
+.land h1 span { display: block; }
+.land h2 { font-size: clamp(32px, 3.8vw, 50px); }
+.land-big { min-height: 50px; padding-inline: 24px; font-size: 17px; }
+
+/* First screen: a window sill out of focus, behind the glass */
+.land-hero { display: flex; flex-direction: column; min-height: 100svh; background: linear-gradient(var(--shade), var(--shade)), url("../assets/window-sill.webp") 100% 100% / cover var(--ground); }
+.land-bar { display: flex; align-items: center; gap: 10px; padding-block: 22px; }
+.land-bar :is(.btn, .round), .land-end .btn:not(.primary) { background: rgb(38 32 29 / 0.82); }
+.land-bar :is(.btn, .round):hover, .land-end .btn:not(.primary):hover { background: rgb(38 32 29); }
+.land-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-family: var(--display); font-size: 22px; font-weight: 600; }
+.land-first { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 56px; align-items: center; padding-block: 16px 56px; }
+.land-pitch { display: grid; gap: 24px; }
+.land-pitch > p { max-width: 44ch; font-size: 19px; color: rgb(255 255 255 / 0.84); }
+.land-pitch .btn:not(.primary) { background: rgb(255 255 255 / 0.16); }
+
+.land-window { padding: 24px; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 32px; background: var(--pane); backdrop-filter: blur(26px) saturate(1.3); }
+.land-skills { display: flex; flex-wrap: wrap; gap: 8px; }
+.land-skills legend { margin-bottom: 12px; font-size: 17px; font-weight: 600; }
+.land-skills label { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; border-radius: var(--pill); background: rgb(255 255 255 / 0.12); font-size: 14.5px; cursor: pointer; transition: background 0.15s; }
+.land-skills label:hover { background: rgb(255 255 255 / 0.22); }
+.land-skills input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.land-skills svg { display: none; margin-right: 6px; }
+.land-skills label:has(:checked) { background: #f39a68; color: #2a1207; font-weight: 500; }
+.land-skills :checked + svg { display: block; }
+.land-skills label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+.land-result { margin: 18px 0 12px; font-size: 15px; color: rgb(255 255 255 / 0.84); }
+
+/* All rows share one grid cell and move to their rank */
+.land-jobs { --row: 86px; --gap: 8px; display: grid; align-items: start; height: calc(var(--count) * (var(--row) + var(--gap)) - var(--gap)); }
+.land-jobs li { grid-area: 1 / 1; height: var(--row); translate: 0 calc(var(--rank) * (var(--row) + var(--gap))); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 8px 12px; padding: 0 14px; border-radius: 16px; background: rgb(255 255 255 / 0.1); font-size: 15px; transition: translate 0.45s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.land-jobs .orb { width: 34px; height: 34px; font-size: 17px; }
+.land-jobs .card-title { line-height: 1.25; }
+.land-have { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.land-needs { grid-column: 1 / -1; display: flex; gap: 6px; }
+.land-needs span { flex: 1; min-width: 0; padding-top: 4px; border-top: 5px solid rgb(255 158 100 / 0.26); font-size: 13px; line-height: 1.2; color: var(--dim); overflow: hidden; text-overflow: ellipsis; border-image: linear-gradient(rgb(255 158 100 / 0.26), rgb(255 158 100 / 0.26)) 1; white-space: nowrap; }
+.land-needs .has { border-image: linear-gradient(#ffb488, #ee7c45) 1; color: #fff; }
+
+.land-hiring { padding-block: 104px; background: var(--band); }
+.land-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px 56px; align-items: end; margin-bottom: 40px; }
+.land-head p { max-width: 52ch; color: rgb(255 255 255 / 0.8); }
+.land-board { background: var(--ground); font-size: 15px; }
+.land-board h2 { font: 600 16px/1.5 "Inter Variable", system-ui, sans-serif; letter-spacing: 0; }
+.land-board-top { display: flex; align-items: center; justify-content: space-between; min-height: 38px; margin-bottom: 14px; }
+.land-board-top strong { margin-right: 8px; font-size: 17px; }
+.land-board .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.land-board .column { min-height: 470px; }
+.land-board .card { animation: land-arrive 0.3s ease; }
+.land-decide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.land-decide .btn { padding-inline: 6px; }
+.land-told { margin-top: 14px; }
+.land-told p { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 20px; border-radius: 20px; background: var(--panel); }
+.land-told p:not(.dim) { background: #fff; color: #1c1a20; animation: land-arrive 0.3s ease; }
+.land-told :is(small, strong) { display: block; }
+.land-told small { color: #5d5862; }
+.land-told .approved { background: #1d8a48; }
+.land-told .rejected { background: #c92a48; }
+@keyframes land-arrive { from { opacity: 0; translate: 0 10px; } }
+
+/* The skill bar again: each segment is a step */
+.land-paths { display: grid; gap: 56px; padding-block: 104px; }
+.land-path h3 { margin: 0 0 16px; font-size: 19px; }
+.land-path ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.land-path li::before { content: ""; display: block; height: 12px; margin-bottom: 18px; border-radius: 4px; background: linear-gradient(#ffb488, #ee7c45); }
+.land-path + .land-path li::before { background: linear-gradient(#f56fb4, #d42a8a); }
+.land-path strong { font-size: 18px; }
+.land-path p { margin-top: 4px; max-width: 30ch; font-size: 16px; color: rgb(255 255 255 / 0.74); }
+
+.land-end { background: linear-gradient(var(--shade), var(--shade)), url("../assets/window-sill.webp") 100% 88% / cover; }
+.land-end > div { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 32px; padding-block: 120px 96px; }
+.land-end h2 + p { margin-top: 16px; max-width: 46ch; font-size: 19px; }
+.land-end footer { padding-block: 20px 28px; font-size: 15px; }
+
+@media (max-width: 1000px) {
+  .land-first { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 32px; }
+  .land-hero { background-position: 82% 100%; --shade: rgb(35 28 24 / 0.55); }
+  [data-theme="dark"] .land-hero { --shade: rgb(16 13 20 / 0.78); }
+  .land-head { grid-template-columns: minmax(0, 1fr); }
+  .land-path ol { grid-template-columns: 1fr 1fr; row-gap: 32px; }
+}
+@media (max-width: 760px) {
+  .land-wrap { padding-inline: 18px; }
+  .land-window { padding: 16px; border-radius: 24px; }
+  .land-skills label { min-height: 40px; }
+  .land-jobs { --row: 106px; }
+  .land-board .board { grid-template-columns: minmax(0, 1fr); }
+  .land-hiring, .land-paths { padding-block: 72px; }
+  .land-board .column { min-height: 0; }
+  .land-end { background-position: 70% 88%; --shade: rgb(35 28 24 / 0.45); }
+  .land-end > div { padding-block: 88px 64px; }
+}
+@media (max-width: 480px) {
+  .land-path ol { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  /* Steps stack, so the bar turns upright */
+  .land-path li { position: relative; padding: 0 0 24px 28px; }
+  .land-path li::before { position: absolute; left: 0; top: 4px; bottom: 4px; width: 8px; height: auto; margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.land) { scroll-behavior: smooth; }
+}

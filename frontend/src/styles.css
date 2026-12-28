@@ -255,6 +255,7 @@ button.card:hover { background: var(--control-on); }
 .gate-window { display: grid; grid-template-columns: 1fr 1fr; width: min(940px, 100%); border: 1px solid var(--edge); border-radius: 32px; background: var(--window); backdrop-filter: blur(40px); overflow: hidden; }
 .gate-intro { display: flex; flex-direction: column; gap: 14px; padding: 40px; background: var(--panel); }
 .brand { font-weight: 600; font-size: 17px; margin-bottom: auto; }
+.brand a { text-decoration: none; }
 .gate-line { font-size: 34px; font-weight: 600; line-height: 1.18; letter-spacing: -0.02em; text-wrap: balance; }
 .gate-form { display: grid; gap: 22px; align-content: center; justify-items: stretch; padding: 40px; min-height: 520px; }
 .gate-form header { display: flex; justify-content: space-between; align-items: center; }

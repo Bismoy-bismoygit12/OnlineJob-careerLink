@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { ThemeButton } from "./Shell";
 
 const SITE = {
@@ -10,7 +11,7 @@ export default function AuthFrame({ title, intro = SITE, children }) {
     <div className="gate">
       <div className="gate-window">
         <div className="gate-intro">
-          <p className="brand">CareerLink</p>
+          <p className="brand">{intro === SITE ? <Link to="/">CareerLink</Link> : "CareerLink"}</p>
           <p className="gate-line">{intro.line}</p>
           <p className="dim">{intro.text}</p>
         </div>
