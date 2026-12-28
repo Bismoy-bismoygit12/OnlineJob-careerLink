@@ -15,7 +15,7 @@ const downloadResume = async (req, res) => {
     (role === "company" && (await hasAppliedTo(_id, profile._id)));
   if (!allowed) throw httpError(403, "Access denied");
 
-  res.type("application/pdf");
+  res.type("application/pdf").set("Cache-Control", "private, no-store");
   res.sendFile(filePath(profile.resume.uploaded), (error) => {
     if (error && !res.headersSent) res.status(404).json({ message: "Resume not found" });
   });

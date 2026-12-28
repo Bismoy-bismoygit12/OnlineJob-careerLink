@@ -39,6 +39,9 @@ async function createDatabaseIfMissing({ database, ...server }) {
 
 async function connectDB() {
   const options = settings();
+  // MySQL 8.4 and later hand over a key at login, which the driver only accepts over TLS by default.
+  // Railway's private network is encrypted already and closed to others.
+  if (options.host.endsWith(".railway.internal")) options.allowPublicKeyRetrieval = true;
   await createDatabaseIfMissing(options);
   pool = mysql.createPool({
     ...options,

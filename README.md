@@ -21,19 +21,26 @@ Open http://localhost:5173. The API runs on port 3000. The admin panel is at htt
 
 ## Put it live on Railway
 
-1. Create a project from the GitHub repository and add a MySQL service.
-2. Add a volume to the app service, mounted at `/data`.
-3. Set these variables on the app service:
+You need the Hobby plan ($5 a month, usage above $5 is added). The site uses two volumes and the Free plan allows one. The $5 trial is enough to try it for a while.
+
+1. On [railway.com](https://railway.com), log in with the GitHub account that owns this repository. Choose New Project, then Deploy from GitHub repo, and pick this one. The first deploy fails, because nothing is set up yet.
+2. In the project, choose Create, Database, MySQL. Keep its name `MySQL`.
+3. Right-click the website's service, choose Attach volume and mount it at `/data`. Photos and resumes are kept there.
+4. Open the website's service, Variables, and add:
 
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | `${{MySQL.MYSQL_URL}}` |
-| `JWT_SECRET` | A long random string, see `.env.example` |
+| `JWT_SECRET` | A new long random string, see `.env.example`. Not the one from your computer |
 | `ADMIN_EMAIL` | The admin's Gmail address |
-| `ADMIN_PASSWORD` | At least 10 characters. Only on your own computer, `ALLOW_SHORT_ADMIN_PASSWORD=true` allows a shorter one |
-| `UPLOADS_DIR` | `/data/uploads` |
+| `ADMIN_PASSWORD` | A new password of at least 10 characters |
 
-Railway runs `npm run build`, then `npm start`.
+5. Deploy. The log should end with `Server running on port ...`. If it says no volume is attached, do step 3 again and redeploy.
+6. In Settings, Networking, choose Generate Domain. That is the site's address.
+7. Open `/admin` on that address at once and scan the QR code.
+8. Under Email, add a provider and send a test. Nobody can sign up before that, see [Email](#email).
+
+Railway runs `npm run build`, then `npm start`. The tables are created on the first start. The live site starts empty; nothing from your computer is copied. After that, every push to the chosen branch goes live by itself, with a short pause.
 
 ## Admin panel
 
@@ -49,7 +56,8 @@ Email providers are set up in the admin panel under Email, with no code change: 
 
 - Signing up needs this. A new applicant or company gets a 6-digit code by email, and the account is made only after they type it. Without a provider in use, nobody can sign up.
 - Keys and passwords are stored encrypted with a key made from `JWT_SECRET`. After changing `JWT_SECRET`, enter them again.
-- Railway allows SMTP only on its Pro plan. On the other plans use a provider with an API, such as Brevo. Custom SMTP and Gmail will not send there.
+- Railway allows SMTP only on its Pro plan ($20 a month). On the other plans Custom SMTP and Gmail do not send. Use a provider with an API there, such as Brevo or Resend.
+- Those providers need a sender address on a domain you own. Resend refuses a gmail.com sender, and Brevo swaps it for an address of its own, which can land in spam.
 - To send an email from code, call `sendEmail({ to, subject, text })` from `backend/email`. New providers go in `backend/email/providers.js`.
 
 ## Good to know
