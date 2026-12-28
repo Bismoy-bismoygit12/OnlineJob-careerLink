@@ -58,4 +58,31 @@ export function byWeek(dates, weeks = 12) {
   return buckets;
 }
 
+// The same by calendar month
+export function byMonth(dates, months = 12) {
+  const now = new Date();
+  const buckets = Array.from({ length: months }, (_, i) => {
+    const month = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
+    return { label: new Intl.DateTimeFormat("en-GB", { month: "short" }).format(month), value: 0 };
+  });
+  for (const value of dates) {
+    const date = new Date(value);
+    const index = months - 1 - ((now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth());
+    if (index >= 0 && index < months) buckets[index].value++;
+  }
+  return buckets;
+}
+
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+export const formatDay = (value) => dayFormat.format(new Date(value));
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
+export const formatTime = (value) => timeFormat.format(new Date(value));
+
+// Applications whose interview is not over yet, the nearest first
+export const upcomingInterviews = (applications) =>
+  applications
+    .filter((a) => a.interview && new Date(a.interview.startsAt).getTime() + a.interview.minutes * 60000 > Date.now())
+    .sort((a, b) => new Date(a.interview.startsAt) - new Date(b.interview.startsAt));
+export const nextInterview = (applications) => upcomingInterviews(applications)[0];
+
 export const byStatus = (applications, status) => applications.filter((a) => a.status === status);

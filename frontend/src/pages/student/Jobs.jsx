@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { student } from "../../api";
 import { JobFacts } from "../../components/JobFacts";
@@ -11,8 +12,10 @@ export default function Jobs() {
   const { jobs, applied, profile, documents, act } = useData();
   const [type, setType] = useState("");
   const [order, setOrder] = useState("new");
-  const [search, setSearch] = useState("");
-  const [openId, setOpenId] = useState(null);
+  const [params, setParams] = useSearchParams(); // the dashboard links here with ?open= or ?search=
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  const openId = params.get("open");
+  const setOpenId = (id) => setParams(id ? { open: id } : {}, { replace: true });
   const [chosen, setChosen] = useState([]); // documents to send along, none unless ticked
 
   const applicationFor = new Map(applied.applications.map((a) => [a.jobId?._id, a]));

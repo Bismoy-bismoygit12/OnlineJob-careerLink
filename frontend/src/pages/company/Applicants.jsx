@@ -12,7 +12,7 @@ import InterviewSheet from "./InterviewSheet";
 export default function Applicants() {
   const { applications, jobs, act } = useData();
   const [params, setParams] = useSearchParams();
-  const [jobId, setJobId] = useState("");
+  const [jobId, setJobId] = useState(params.get("job") ?? "");
   const setOpen = (id) => setParams(id ? { open: id } : {}, { replace: true });
 
   // An application whose student or job is gone has nothing to show

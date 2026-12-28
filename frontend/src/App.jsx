@@ -11,6 +11,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Applications from "./pages/student/Applications";
+import Dashboard from "./pages/student/Dashboard";
 import Jobs from "./pages/student/Jobs";
 import Notifications from "./pages/student/Notifications";
 import Profile from "./pages/student/Profile";
@@ -30,6 +31,7 @@ export default function App() {
 
       <Route element={<RequireRole role="student" />}>
         <Route element={<Shell role="student" />}>
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/applications" element={<Applications />} />
           <Route path="/profile" element={<Profile />} />

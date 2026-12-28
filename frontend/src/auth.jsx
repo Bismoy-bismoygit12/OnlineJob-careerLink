@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export const homeFor = (user) =>
-  ({ student: "/jobs", company: "/company" })[user?.role] ?? "/login";
+  ({ student: "/dashboard", company: "/company" })[user?.role] ?? "/login";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(session.read);

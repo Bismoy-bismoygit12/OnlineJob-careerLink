@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, Moon, SignOut, Sparkle, SquaresFour, Sun, UserCircle, Users, VideoCamera,
+  Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, MagnifyingGlass, Moon, SignOut, Sparkle, SquaresFour, Sun, UserCircle, Users, VideoCamera,
 } from "@phosphor-icons/react";
 import { useAuth } from "../auth";
 import { DataProvider, useData } from "../data";
@@ -9,23 +9,24 @@ import { byStatus, studentName } from "../lib";
 import { LogoMark, LogoName } from "./Logo";
 import { Orb } from "./ui";
 
-// The first page of each role is its home
+// The first page of each role is its home. On phones the picture on top opens the profile, so the dock leaves it out.
 const NAV = {
   student: [
+    { to: "/dashboard", label: "Dashboard", icon: SquaresFour },
     { to: "/jobs", label: "Jobs", icon: Briefcase },
     { to: "/applications", label: "Applications", icon: Kanban },
-    { to: "/profile", label: "Profile", icon: UserCircle },
+    { to: "/profile", label: "Profile", icon: UserCircle, dock: false },
     { to: "/resume", label: "Resume", icon: FileText },
     { to: "/notifications", label: "Notifications", icon: Bell, badge: (d) => d.notifications.filter((n) => !n.isRead).length },
   ],
   company: [
-    { to: "/company", label: "Overview", icon: SquaresFour },
+    { to: "/company", label: "Dashboard", icon: SquaresFour },
     { to: "/company/applicants", label: "Applicants", icon: Kanban, badge: (d) => byStatus(d.applications, "Pending").length },
     { to: "/company/jobs", label: "Jobs", icon: Briefcase },
     { to: "/company/profile", label: "Company", icon: Buildings },
   ],
   admin: [
-    { to: "/admin", label: "Overview", icon: ChartBar },
+    { to: "/admin", label: "Dashboard", icon: ChartBar },
     { to: "/admin/companies", label: "Companies", icon: Buildings, badge: (d) => d.companies.filter((c) => c.isActive && !c.isApproved).length },
     { to: "/admin/applicants", label: "Applicants", icon: Users },
     { to: "/admin/email", label: "Email", icon: EnvelopeSimple },
@@ -78,15 +79,11 @@ function Frame({ role }) {
   }, [pathname]);
 
   return (
-    <>
-      <Bar role={role} items={items} />
-      <div className="desk">
+    <div className="desk">
+      <div className="window">
         <Rail items={items} />
         <main className="page" key={pathname}>
-          <header className={current === items[0] ? "page-head home-head" : "page-head"}>
-            <h1>{current?.label}</h1>
-            <NextUp role={role} />
-          </header>
+          <Header role={role} page={current} home={current === items[0]} />
           {data.ready ? (
             <Outlet />
           ) : data.error ? (
@@ -100,21 +97,26 @@ function Frame({ role }) {
           )}
         </main>
       </div>
-      <Dock items={items} />
-    </>
+      <Dock items={items.filter((i) => i.dock !== false)} />
+    </div>
   );
 }
 
-function Bar({ role, items }) {
+function Header({ role, page, home }) {
   const { user, signOut } = useAuth();
   const { profile } = useData();
   const name = role === "company" ? profile?.companyName : role === "student" ? studentName(profile, user.email) : user.email;
   const image = role === "company" ? profile?.logo : profile?.personalDetails?.profileImage;
-  const orb = <Orb name={name ?? user.email} image={image} size={42} />;
+  const orb = <Orb name={name ?? user.email} image={image} size={44} />;
   return (
-    <header className="bar">
-      <Link className="logo" to={items[0].to}><LogoMark /><LogoName /></Link>
-      <div className="bar-actions">
+    <header className="page-head">
+      <div>
+        <p className="logo"><LogoName /></p>
+        <h1>{page?.label}</h1>
+      </div>
+      {/* The dashboard has its own list of what is waiting */}
+      {home && role === "student" ? <JobSearch /> : (!home || role === "admin") && <NextUp role={role} />}
+      <div className="head-actions">
         <ThemeButton />
         <button type="button" className="round only-small" onClick={signOut} aria-label="Log out"><SignOut weight="bold" /></button>
         {role === "admin" ? orb : <Link to={role === "company" ? "/company/profile" : "/profile"} aria-label="Your profile">{orb}</Link>}
@@ -123,11 +125,29 @@ function Bar({ role, items }) {
   );
 }
 
-// Opens to show its labels when pointed at. Hidden on phones, where the dock is the menu.
+function JobSearch() {
+  const navigate = useNavigate();
+  function submit(event) {
+    event.preventDefault();
+    navigate(`/jobs?search=${encodeURIComponent(new FormData(event.currentTarget).get("search").trim())}`);
+  }
+  return (
+    <form className="search" role="search" onSubmit={submit}>
+      <MagnifyingGlass weight="bold" aria-hidden="true" />
+      <input type="search" name="search" placeholder="Search jobs" aria-label="Search jobs" />
+    </form>
+  );
+}
+
+// Opens to show its labels when pointed at. On phones the dock takes its place.
 function Rail({ items }) {
   const { signOut } = useAuth();
   return (
     <nav className="rail" aria-label="Main">
+      <Link className="rail-logo" to={items[0].to} aria-label="CareerLink">
+        <span className="rail-icon"><LogoMark /></span>
+        <span className="rail-label"><LogoName /></span>
+      </Link>
       {items.map(({ to, label, icon: Icon, count }) => (
         <NavLink key={to} to={to} end={to === items[0].to}>
           <span className="rail-icon"><Icon weight="fill" />{count > 0 && <i className="dot" />}</span>
