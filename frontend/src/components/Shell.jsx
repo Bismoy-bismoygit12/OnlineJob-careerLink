@@ -1,11 +1,15 @@
+"use client";
+
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, MagnifyingGlass, Moon, SignOut, Sparkle, SquaresFour, Sun, UserCircle, Users, VideoCamera,
 } from "@phosphor-icons/react";
 import { useAuth } from "../auth";
 import { DataProvider, useData } from "../data";
 import { byStatus, studentName } from "../lib";
+import { NavLink } from "../navigation";
 import { LogoMark, LogoName } from "./Logo";
 import { Orb } from "./ui";
 
@@ -36,12 +40,15 @@ const NAV = {
 };
 
 function useTheme() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme);
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("careerlink_theme", theme);
-  }, [theme]);
-  return [theme, () => setTheme(theme === "dark" ? "light" : "dark")];
+  const [theme, setTheme] = useState("light");
+  useEffect(() => setTheme(document.documentElement.dataset.theme), []); // set by public/start.js
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("careerlink_theme", next);
+    setTheme(next);
+  };
+  return [theme, toggle];
 }
 
 export function ThemeButton() {
@@ -54,29 +61,22 @@ export function ThemeButton() {
   );
 }
 
-export default function Shell({ role }) {
+// The frame around every page after login. It stays while the pages inside it change.
+export default function Shell({ role, children }) {
   const { user } = useAuth();
   return (
     // The key drops what was loaded when another tab logs in as someone else
     <DataProvider key={user.id} role={role}>
-      <Frame role={role} />
+      <Frame role={role}>{children}</Frame>
     </DataProvider>
   );
 }
 
-function Frame({ role }) {
+function Frame({ role, children }) {
   const data = useData();
-  const { pathname } = useLocation();
+  const pathname = usePathname();
   const items = NAV[role].map((item) => ({ ...item, count: data.ready && item.badge ? item.badge(data) : 0 }));
   const current = [...items].sort((a, b) => b.to.length - a.to.length).find((i) => pathname.startsWith(i.to));
-
-  useEffect(() => {
-    document.title = `${current?.label ?? "Home"} - CareerLink`;
-  }, [current?.label]);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
 
   return (
     <div className="desk">
@@ -85,7 +85,7 @@ function Frame({ role }) {
         <main className="page" key={pathname}>
           <Header role={role} page={current} home={current === items[0]} />
           {data.ready ? (
-            <Outlet />
+            children
           ) : data.error ? (
             <div className="empty">
               <h2>This page did not load</h2>
@@ -119,7 +119,7 @@ function Header({ role, page, home }) {
       <div className="head-actions">
         <ThemeButton />
         <button type="button" className="round only-small" onClick={signOut} aria-label="Log out"><SignOut weight="bold" /></button>
-        {role === "admin" ? orb : <Link to={role === "company" ? "/company/profile" : "/profile"} aria-label="Your profile">{orb}</Link>}
+        {role === "admin" ? orb : <Link href={role === "company" ? "/company/profile" : "/profile"} aria-label="Your profile">{orb}</Link>}
       </div>
     </header>
   );
@@ -128,10 +128,10 @@ function Header({ role, page, home }) {
 const SEARCH = { student: { to: "/jobs", label: "Search jobs" }, company: { to: "/company/applicants", label: "Search applicants" } };
 
 function Search({ to, label }) {
-  const navigate = useNavigate();
+  const router = useRouter();
   function submit(event) {
     event.preventDefault();
-    navigate(`${to}?search=${encodeURIComponent(new FormData(event.currentTarget).get("search").trim())}`);
+    router.push(`${to}?search=${encodeURIComponent(new FormData(event.currentTarget).get("search").trim())}`);
   }
   return (
     <form className="search" role="search" onSubmit={submit}>
@@ -146,12 +146,12 @@ function Rail({ items }) {
   const { signOut } = useAuth();
   return (
     <nav className="rail" aria-label="Main">
-      <Link className="rail-logo" to={items[0].to} aria-label="CareerLink">
+      <Link className="rail-logo" href={items[0].to} aria-label="CareerLink">
         <span className="rail-icon"><LogoMark /></span>
         <span className="rail-label"><LogoName /></span>
       </Link>
       {items.map(({ to, label, icon: Icon, count }) => (
-        <NavLink key={to} to={to} end={to === items[0].to}>
+        <NavLink key={to} href={to}>
           <span className="rail-icon"><Icon weight="fill" />{count > 0 && <i className="dot" />}</span>
           <span className="rail-label">{label}</span>
           {count > 0 && <span className="count" aria-label={`${count} new`}>{count}</span>}
@@ -169,7 +169,7 @@ function Dock({ items }) {
   return (
     <nav className="dock" aria-label="Quick access">
       {items.map(({ to, label, icon: Icon, count }) => (
-        <NavLink key={to} to={to} end={to === items[0].to} className="dock-item">
+        <NavLink key={to} href={to} className="dock-item">
           <span className="dock-icon"><Icon weight="fill" /></span>
           {count > 0 && <span className="dock-count" aria-label={`${count} new`}>{count}</span>}
           <span className="dock-label">{label}</span>
@@ -200,7 +200,7 @@ function NextUp({ role }) {
   }
   if (!next) return null;
   return (
-    <Link to={next.to} className="next-up">
+    <Link href={next.to} className="next-up">
       <Orb name={next.name} image={next.image} size={42} />
       <span><strong>{next.title}</strong><small>{next.text}</small></span>
     </Link>

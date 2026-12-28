@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import Link from "next/link";
 import { VideoCamera } from "@phosphor-icons/react";
 import { formatDateTime } from "../lib";
 
@@ -27,7 +27,7 @@ export default function Interview({ applicationId, interview }) {
       {address && <p>{address}</p>}
       {note && <p className="prose dim">{note}</p>}
       {kind === "Online" && state === "open" && (
-        <Link className="btn primary" to={`/interview/${applicationId}`}><VideoCamera weight="fill" aria-hidden="true" />Join video call</Link>
+        <Link className="btn primary" href={`/interview?id=${applicationId}`}><VideoCamera weight="fill" aria-hidden="true" />Join video call</Link>
       )}
       {kind === "Online" && state === "early" && <small>The Join button shows here 15 minutes before.</small>}
     </div>

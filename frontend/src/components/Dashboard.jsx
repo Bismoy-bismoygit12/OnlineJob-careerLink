@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import Link from "next/link";
 import { CalendarCheck, CaretRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { byMonth, byWeek, plural } from "../lib";
 
@@ -64,7 +64,7 @@ export function OverviewCard({ dates, unit, figures }) {
 // A coloured card that is one link. With a `value` it is the tall one.
 export function Tile({ to, icon: Icon, title, label, value, note, second = false }) {
   return (
-    <Link to={to} className={`tile-link ${second ? "second" : ""} ${value ? "tall" : ""}`}>
+    <Link href={to} className={`tile-link ${second ? "second" : ""} ${value ? "tall" : ""}`}>
       <span className="tile-top"><span className="tile-icon"><Icon weight="duotone" aria-hidden="true" /></span><strong>{title}</strong></span>
       {value && (
         <span className="tile-body">
@@ -86,7 +86,7 @@ export function Tile({ to, icon: Icon, title, label, value, note, second = false
 export function ProgressCard({ to, icon: Icon, title, note, label, part, whole, unit, tag }) {
   const share = whole ? Math.round((part / whole) * 100) : 0;
   return (
-    <Link to={to} className="progress-card">
+    <Link href={to} className="progress-card">
       <span className="progress-icon"><Icon weight="duotone" aria-hidden="true" /></span>
       <strong className="progress-title">{title}</strong>
       <span className="dim">{note}</span>
@@ -111,7 +111,7 @@ export function FeedPanel({ title, to, icon: Icon, tabs, empty }) {
         <ul className="feed">
           {items.map((item) => (
             <li key={item.id}>
-              <Link to={item.to}>
+              <Link href={item.to}>
                 {item.mark}
                 <span><strong>{item.title}</strong><small>{item.text}</small><small>{item.time}</small></span>
                 <CaretRight weight="bold" aria-hidden="true" />
@@ -132,7 +132,7 @@ export function NoticeIcon({ type }) {
 }
 
 export const SideHead = ({ title, to, icon: Icon }) => (
-  <header className="side-head"><Icon weight="duotone" aria-hidden="true" /><h2>{title}</h2><Link to={to}>View all</Link></header>
+  <header className="side-head"><Icon weight="duotone" aria-hidden="true" /><h2>{title}</h2><Link href={to}>View all</Link></header>
 );
 
 // Parts of one whole as a ring. parts: [{ label, value, mark }], mark being a status

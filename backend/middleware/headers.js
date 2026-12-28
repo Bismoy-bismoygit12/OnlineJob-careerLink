@@ -24,26 +24,23 @@ async function videoSources() {
   return protocol === "wss:" ? [`wss://${place}`, `https://${place}`] : [`ws://${place}`, `http://${place}`];
 }
 
-// For the two HTML pages. Only this site's own code runs, even if someone finds a way to put a script into a page.
-async function contentPolicy(req, res, next) {
+// For the pages. Only this site's own code runs, even if someone finds a way to put a script into a page.
+// `scripts` are the hashes of the scripts written inside the page itself.
+async function contentPolicy(scripts) {
   const connect = ["'self'", ...(await videoSources())].join(" ");
-  res.set(
-    "Content-Security-Policy",
-    [
-      "default-src 'self'",
-      "script-src 'self'",
-      "style-src 'self'",
-      "img-src 'self' data: blob:",
-      "media-src 'self' blob:",
-      "font-src 'self' data:",
-      `connect-src ${connect}`,
-      "object-src 'none'",
-      "base-uri 'none'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-    ].join("; ")
-  );
-  next();
+  return [
+    "default-src 'self'",
+    ["script-src 'self'", ...scripts].join(" "),
+    "style-src 'self'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "font-src 'self' data:",
+    `connect-src ${connect}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
 }
 
 module.exports = { headers, contentPolicy };

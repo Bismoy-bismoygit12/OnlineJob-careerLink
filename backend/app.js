@@ -1,7 +1,7 @@
 const express = require("express");
 const path = require("path");
 const multer = require("multer");
-const { contentPolicy, headers } = require("./middleware/headers");
+const { headers } = require("./middleware/headers");
 const { everyRequest } = require("./middleware/limit");
 const { sendFile } = require("./utils/files");
 const { httpError } = require("./utils/validate");
@@ -40,23 +40,7 @@ app.use("/api/documents", require("./routes/documentRoutes"));
 app.use("/api/interviews", require("./routes/interviewRoutes"));
 app.use("/api", (req, res) => res.status(404).json({ message: "API route not found" }));
 
-// React build.
-const buildPath = path.join(__dirname, "..", "frontend", "build");
-// The admin panel is a page of its own, so the public site never loads its code.
-const page = (...names) => [contentPolicy, (req, res) => res.sendFile(path.join(buildPath, ...names))];
-app.get(["/admin", "/admin/*path"], (req, res, next) => {
-  res.set("X-Robots-Tag", "noindex");
-  next();
-}, page("admin", "index.html"));
-// These names change with their contents.
-app.use("/assets", express.static(path.join(buildPath, "assets"), { immutable: true, maxAge: "1y", index: false }));
-app.use(express.static(buildPath, { index: false }));
-// Every other address is a page of the site, except names of files that are not there.
-app.get("/*path", (req, res, next) => {
-  if (req.path.startsWith("/assets/") || /\.\w+$/.test(req.path)) throw httpError(404, "Not found");
-  next();
-}, page("index.html"));
-app.get("/", page("index.html"));
+app.use(require("./pages"));
 app.use((req, res) => res.status(404).json({ message: "Not found" }));
 
 app.use((err, req, res, next) => {

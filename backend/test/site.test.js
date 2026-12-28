@@ -1,5 +1,6 @@
 // Runs the real app against an empty test database: npm test
 // Uses the DB_ settings, with the database "careerlink_test", which is deleted first.
+const crypto = require("crypto");
 const os = require("os");
 const fs = require("fs");
 const path = require("path");
@@ -129,10 +130,28 @@ test("answers and pages carry the protective headers", async () => {
   assert.equal(api.headers.get("x-content-type-options"), "nosniff");
   assert.equal(api.headers.get("x-powered-by"), null);
   assert.ok(api.headers.get("strict-transport-security"));
-  const missing = await call("GET", "/assets/gone.js");
+  const missing = await call("GET", "/_next/static/gone.js");
   assert.equal(missing.status, 404);
   assert.equal((await call("GET", "/wp-login.php")).status, 404);
-  assert.ok(!JSON.stringify(missing.data).includes(path.sep + "build"));
+  assert.ok(!JSON.stringify(missing.data).includes(path.sep + "out"));
+});
+
+test("the pages open, and only their own scripts may run", { skip: !fs.existsSync(path.join(__dirname, "../../frontend/out")) && "run npm run build first" }, async () => {
+  for (const address of ["/", "/login", "/register?role=company", "/jobs", "/company/jobs", "/admin", "/admin/email", "/interview?id=1", "/Login/"]) {
+    const page = await call("GET", address);
+    assert.equal(page.status, 200, address);
+    const policy = page.headers.get("content-security-policy");
+    assert.ok(!policy.includes("unsafe-inline"), address);
+    const inside = [...page.data.matchAll(/<script>([^]*?)<\/script>/g)];
+    assert.ok(inside.length > 0, address);
+    for (const [, code] of inside) assert.ok(policy.includes(crypto.createHash("sha256").update(code).digest("base64")), address);
+    assert.ok(!/ style="/.test(page.data), `${address} has a style attribute, which the policy blocks`);
+  }
+  assert.equal((await call("GET", "/admin")).headers.get("x-robots-tag"), "noindex");
+  assert.equal((await call("GET", "/no-such-page")).status, 404);
+  // Without its policy a page must not open
+  assert.equal((await call("GET", "/login.html")).status, 404);
+  assert.ok((await call("GET", "/interview/42")).data.includes("<html"));
 });
 
 test("weak passwords are refused", async () => {

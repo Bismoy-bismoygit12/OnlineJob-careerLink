@@ -1,5 +1,5 @@
-import { Link } from "react-router";
-import woman from "../home/woman.svg";
+import Link from "next/link";
+import woman from "../views/home/woman.svg";
 import { LogoMark, LogoName } from "./Logo";
 import { ThemeButton } from "./Shell";
 
@@ -13,14 +13,14 @@ export default function AuthFrame({ title, intro = SITE, children }) {
   return (
     <div className="gate">
       <header className="gate-top">
-        {intro === SITE ? <Link className="logo" to="/">{logo}</Link> : <span className="logo">{logo}</span>}
+        {intro === SITE ? <Link className="logo" href="/">{logo}</Link> : <span className="logo">{logo}</span>}
         <ThemeButton />
       </header>
       <div className="gate-window">
         <div className="gate-intro">
           <p className="gate-line">{intro.line}</p>
           <p>{intro.text}</p>
-          <img src={woman} width="316" height="372" alt="" />
+          <img src={woman.src} width="316" height="372" alt="" />
         </div>
         <main className="gate-form">
           <h1>{title}</h1>
