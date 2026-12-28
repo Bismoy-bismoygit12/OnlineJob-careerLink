@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Briefcase, CaretRight, GraduationCap, PencilSimple, Plus, Trash, Wrench } from "@phosphor-icons/react";
 import { student } from "../../api";
 import { useAuth } from "../../auth";
+import Security from "../../components/Security";
 import { ConfirmButton, FileButton, Form, Orb, Panel, Sheet } from "../../components/ui";
 import { DEGREES, SKILLS } from "../../constants";
 import { useData } from "../../data";
@@ -11,7 +12,7 @@ const day = (value) => value?.slice(0, 10);
 
 const LISTS = {
   education: {
-    title: "Education", icon: GraduationCap, hue: "blue", noun: "education", empty: "Add your degree so companies can see where you studied.",
+    title: "Education", icon: GraduationCap, noun: "education", empty: "Add your degree so companies can see where you studied.",
     fields: [
       { name: "institute", label: "Institute", required: true },
       { name: "degree", label: "Degree", type: "select", options: DEGREES, half: true },
@@ -21,7 +22,7 @@ const LISTS = {
     heading: (e) => e.institute, detail: (e) => `${e.degree}, CGPA ${e.cgpa}, ${e.passingYear}`,
   },
   skills: {
-    title: "Skills", icon: Wrench, hue: "orange", noun: "skill", empty: "Add your skills to see how well each job fits you.",
+    title: "Skills", icon: Wrench, noun: "skill", empty: "Add your skills to see how well each job fits you.",
     fields: [
       { name: "skill", label: "Skill", type: "select", options: SKILLS },
       { name: "yearsOfExperience", label: "Years of experience", type: "number", min: 0, step: "0.5", required: true },
@@ -31,7 +32,7 @@ const LISTS = {
     detail: (s) => `${plural(s.yearsOfExperience, "year")}${s.relatedProjects ? `. ${s.relatedProjects}` : ""}`,
   },
   experience: {
-    title: "Work experience", icon: Briefcase, hue: "green", noun: "experience", empty: "Internships and part-time work count too.",
+    title: "Work experience", icon: Briefcase, noun: "experience", empty: "Internships and part-time work count too.",
     fields: [
       { name: "companyName", label: "Company", required: true },
       { name: "position", label: "Position", required: true, half: true },
@@ -81,18 +82,21 @@ export default function Profile() {
         />
       </Panel>
 
-      <nav className="stack" aria-label="Profile sections">
-        {Object.entries(LISTS).map(([key, { title, icon: Icon, hue, heading }]) => (
-          <button key={key} type="button" className="section-button" aria-haspopup="dialog" onClick={() => setOpen(key)}>
-            <span className={`orb ${hue}`}><Icon weight="fill" aria-hidden="true" /></span>
-            <span className="section-text">
-              <strong>{title}</strong>
-              <span className="dim">{summary(profile[key], heading)}</span>
-            </span>
-            <CaretRight weight="bold" aria-hidden="true" />
-          </button>
-        ))}
-      </nav>
+      <div className="stack">
+        <nav className="stack" aria-label="Profile sections">
+          {Object.entries(LISTS).map(([key, { title, icon: Icon, heading }]) => (
+            <button key={key} type="button" className="section-button" aria-haspopup="dialog" onClick={() => setOpen(key)}>
+              <span className="orb"><Icon weight="fill" aria-hidden="true" /></span>
+              <span className="section-text">
+                <strong>{title}</strong>
+                <span className="dim">{summary(profile[key], heading)}</span>
+              </span>
+              <CaretRight weight="bold" aria-hidden="true" />
+            </button>
+          ))}
+        </nav>
+        <Security />
+      </div>
 
       {open && <Section key={open} name={open} onClose={() => setOpen(null)} />}
     </div>

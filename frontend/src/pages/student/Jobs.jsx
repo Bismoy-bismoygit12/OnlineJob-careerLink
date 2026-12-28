@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { student } from "../../api";
 import { JobFacts } from "../../components/JobFacts";
@@ -11,8 +12,10 @@ export default function Jobs() {
   const { jobs, applied, profile, documents, act } = useData();
   const [type, setType] = useState("");
   const [order, setOrder] = useState("new");
-  const [search, setSearch] = useState("");
-  const [openId, setOpenId] = useState(null);
+  const [params, setParams] = useSearchParams(); // the dashboard links here with ?open= or ?search=
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  const openId = params.get("open");
+  const setOpenId = (id) => setParams(id ? { open: id } : {}, { replace: true });
   const [chosen, setChosen] = useState([]); // documents to send along, none unless ticked
 
   const applicationFor = new Map(applied.applications.map((a) => [a.jobId?._id, a]));
@@ -44,21 +47,20 @@ export default function Jobs() {
           <Empty title="No jobs posted yet">New jobs show here as soon as a company posts one. Fill in your profile meanwhile.</Empty>
         )
       ) : (
-        <ul className="cards">
+        <ul className="cards pops">
           {shown.map((job) => {
             const { have, needed } = skillMatch(job, profile);
             const application = applicationFor.get(job._id);
             return (
               <li key={job._id}>
-                <button type="button" className="card" onClick={() => { setOpenId(job._id); setChosen([]); }}>
-                  <span className="card-head">
-                    <Orb name={job.companyId?.companyName} image={job.companyId?.logo} />
-                    <span className="card-title"><strong>{job.title}</strong><small>{job.companyId?.companyName}</small></span>
-                    {application && <Status value={application.status} />}
-                  </span>
-                  <span className="card-main"><strong>{job.salary}</strong><small>{job.jobType}</small></span>
+                <button type="button" className="card pop" onClick={() => { setOpenId(job._id); setChosen([]); }}>
+                  <Orb name={job.companyId?.companyName} image={job.companyId?.logo} size={64} />
+                  <strong className="progress-title">{job.title}</strong>
+                  <span className="dim">{job.companyId?.companyName}</span>
+                  <span className="pop-pay">{job.salary}</span>
+                  <span className="progress-row"><strong>Skill match</strong><strong>{needed.length ? Math.round((have / needed.length) * 100) : 100}%</strong></span>
                   <span className="match" aria-hidden="true">{needed.map((n) => <i key={n.name} className={n.has ? "has" : ""} />)}</span>
-                  <span className="card-foot"><small>You have {have} of {plural(needed.length, "skill")}</small><small>{timeAgo(job.createdAt)}</small></span>
+                  <span className="progress-row"><small>{have} of {plural(needed.length, "skill")}, {timeAgo(job.createdAt)}</small>{application ? <Status value={application.status} /> : <span className="tag">{job.jobType}</span>}</span>
                 </button>
               </li>
             );
@@ -87,7 +89,7 @@ export default function Jobs() {
             {applicationFor.has(open._id) ? (
               <p>You applied {timeAgo(applicationFor.get(open._id).appliedAt)}. <Status value={applicationFor.get(open._id).status} /></p>
             ) : (
-              <button className="btn primary wide" onClick={() => act(() => student.apply(open._id, chosen), "Applied")}>Apply</button>
+              <button className="btn primary wide" onClick={() => act(() => student.apply(open._id, chosen), "Applied", { reloadOnError: true })}>Apply</button>
             )}
           </div>
         </Sheet>

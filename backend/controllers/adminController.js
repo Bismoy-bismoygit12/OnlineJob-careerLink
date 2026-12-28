@@ -1,9 +1,11 @@
 const { one, query, transaction } = require("../db");
+const { findApplications } = require("../data/applications");
 const { allCompanies } = require("../data/companies");
 const { documentFiles } = require("../data/documents");
 const { notify } = require("../data/notifications");
 const { findStudents, findStudentByUser } = require("../data/students");
 const { findUser, toUser } = require("../data/users");
+const { emailCancelled, isAhead } = require("../email/interviews");
 const { removeFile } = require("../utils/files");
 const { httpError, id } = require("../utils/validate");
 
@@ -53,14 +55,23 @@ const deleteUser = async (req, res) => {
   if (user.role === "admin") throw httpError(400, "Admin accounts cannot be deleted");
 
   let files = [];
+  let planned = []; // interviews that will not take place
   if (user.role === "student") {
     const profile = await findStudentByUser(user._id);
     files = [profile?.personalDetails.profileImage, profile?.resume.uploaded, ...(profile ? await documentFiles(profile._id) : [])];
   } else {
     files = [(await one("SELECT logo FROM company_profiles WHERE user_id = ?", [user._id]))?.logo];
+    planned = (await findApplications("j.company_id = (SELECT id FROM company_profiles WHERE user_id = ?)", [user._id])).filter(isAhead);
   }
-  await query("DELETE FROM users WHERE id = ?", [user._id]);
+  const applicants = new Map((await findStudents("id", planned.map((a) => a.studentId))).map((s) => [s._id, s.userId]));
+  await transaction(async (query) => {
+    await query("DELETE FROM users WHERE id = ?", [user._id]);
+    for (const { studentId, jobId: job } of planned) {
+      await notify(query, applicants.get(studentId), "interview_cancelled", `Your interview for ${job.title} was cancelled`);
+    }
+  });
   await Promise.all(files.map(removeFile));
+  await Promise.all(planned.map((a) => emailCancelled(a, "The company is no longer on CareerLink.")));
   res.json({ message: "User deleted successfully" });
 };
 

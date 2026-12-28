@@ -6,11 +6,11 @@ import AuthFrame from "../components/AuthFrame";
 
 export default function Login() {
   const { user, signIn } = useAuth();
-  const from = useLocation().state?.from?.pathname;
+  const from = useLocation().state?.from; // the page they wanted, with its ?open= part
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to={from ?? homeFor(user)} replace />;
+  if (user) return <Navigate to={from ? `${from.pathname}${from.search}` : homeFor(user)} replace />;
 
   async function submit(event) {
     event.preventDefault();
@@ -38,6 +38,7 @@ export default function Login() {
         {error && <p role="alert" className="bad-text">{error}</p>}
         <button className="btn primary wide" disabled={busy}>Log in</button>
       </form>
+      <p><Link to="/forgot-password">Forgot password?</Link></p>
       <p>New here? <Link to="/register">Create an account</Link></p>
     </AuthFrame>
   );

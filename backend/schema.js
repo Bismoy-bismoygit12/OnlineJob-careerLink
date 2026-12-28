@@ -29,6 +29,22 @@ module.exports = [
     created_at DATETIME NOT NULL,
     KEY signup_email (email)`
   ),
+  // Goes up when a password changes or someone logs out their other devices. Logins made before that stop working.
+  table(
+    "user_sessions",
+    `user_id INT UNSIGNED PRIMARY KEY,
+    version INT UNSIGNED NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
+  // The newest "forgot password" code of an account, see controllers/passwordController.js
+  table(
+    "password_resets",
+    `user_id INT UNSIGNED PRIMARY KEY,
+    code_hash CHAR(64) NOT NULL,
+    sent_at DATETIME(3) NOT NULL,
+    wrong_codes INT UNSIGNED NOT NULL DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
   // The authenticator app secret. "enabled" turns on once a first code was accepted.
   table(
     "admin_authenticators",
@@ -65,6 +81,15 @@ module.exports = [
     model VARCHAR(100) NOT NULL,
     secrets TEXT NOT NULL,
     last_used_at DATETIME NULL,
+    last_error VARCHAR(500) NOT NULL DEFAULT ''`
+  ),
+  // One row: the LiveKit server for video calls. `secrets` is encrypted, see utils/secretBox.js
+  table(
+    "video_settings",
+    `id TINYINT UNSIGNED PRIMARY KEY,
+    server_url VARCHAR(255) NOT NULL,
+    secrets TEXT NOT NULL,
+    last_checked_at DATETIME NULL,
     last_error VARCHAR(500) NOT NULL DEFAULT ''`
   ),
   table(
@@ -181,6 +206,19 @@ module.exports = [
     PRIMARY KEY (application_id, document_id),
     FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
     FOREIGN KEY (document_id) REFERENCES student_documents (id) ON DELETE CASCADE`
+  ),
+  // At most one per application. `room` is the name of its LiveKit room.
+  table(
+    "interviews",
+    `application_id INT UNSIGNED PRIMARY KEY,
+    kind VARCHAR(20) NOT NULL,
+    starts_at DATETIME NOT NULL,
+    minutes SMALLINT UNSIGNED NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    note TEXT NOT NULL,
+    room CHAR(36) NOT NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE`
   ),
   table(
     "notifications",

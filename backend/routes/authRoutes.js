@@ -2,10 +2,8 @@ const crypto = require("crypto");
 const express = require("express");
 const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
 const router = express.Router();
-const {
-  login,
-  forgotPassword,
-} = require("../controllers/authController");
+const { login } = require("../controllers/authController");
+const { forgotPassword, resetPassword } = require("../controllers/passwordController");
 const { register, resendCode, verifyCode } = require("../controllers/signupController");
 const { AttemptStore } = require("../data/attempts");
 const { startLogin, finishLogin } = require("../controllers/adminLoginController");
@@ -34,6 +32,7 @@ router.post("/login", login);
 router.post("/admin/login", startLogin);
 router.post("/admin/verify", finishLogin);
 router.post("/forgot-password", forgotPassword);
+router.post("/reset-password", resetPassword);
 
 module.exports = router;
 

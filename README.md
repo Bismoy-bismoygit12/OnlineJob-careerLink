@@ -23,9 +23,9 @@ Open http://localhost:5173. The API runs on port 3000. The admin panel is at htt
 
 Works on Namecheap's shared plans, which have Setup Node.js App in cPanel. The frontend is built beforehand, so nothing heavy runs there. Use a subdomain, so that a website already on the main domain stays as it is.
 
-Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `package-lock.json`, `backend` (without `uploads`) and `frontend/build`. Leave out `node_modules` and `.env`.
+Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `package-lock.json`, `backend` (without `uploads` and `test`), `frontend/build` and `frontend/.htaccess`. Leave out `node_modules` and `.env`.
 
-1. **Domains**: create a subdomain, for example `careerlink.example.com`. Take the folder cPanel suggests and leave it empty.
+1. **Domains**: create a subdomain, for example `careerlink.example.com`. Take the folder cPanel suggests and never put the site's files in it: everything there can be opened by anyone. Only the `.htaccess` that cPanel writes there belongs in it.
 2. **MySQL Databases**: create a database and a user with a generated password. Add the user to the database with ALL PRIVILEGES. cPanel puts your account name in front of both names; use the full names below.
 3. **File Manager**: in your home folder, next to `public_html` and not inside it, create the folder `careerlink`. Upload the zip there and extract it. `app.js` must be directly in `careerlink`.
 4. **Setup Node.js App**, Create Application: version 22 or 24, mode Production, application root `careerlink`, application URL the subdomain, startup file `app.js`. Add these variables:
@@ -86,7 +86,7 @@ Email providers are set up in the admin panel under Email, with no code change: 
 
 - Signing up needs this. A new applicant or company gets a 6-digit code by email, and the account is made only after they type it. Without a provider in use, nobody can sign up.
 - On cPanel, a mailbox of your own domain works too: choose Custom SMTP, with the outgoing server and port 465 that cPanel shows under Email Accounts, Connect Devices.
-- Keys and passwords, the AI key too, are stored encrypted with a key made from `JWT_SECRET`. After changing `JWT_SECRET`, enter them again.
+- Keys and passwords, the AI and LiveKit keys too, are stored encrypted with a key made from `JWT_SECRET`. After changing `JWT_SECRET`, enter them again.
 - Railway allows SMTP only on its Pro plan ($20 a month). On the other plans Custom SMTP and Gmail do not send. Use a provider with an API there, such as Brevo or Resend.
 - Those providers need a sender address on a domain you own. Resend refuses a gmail.com sender, and Brevo swaps it for an address of its own, which can land in spam.
 - To send an email from code, call `sendEmail({ to, subject, text })` from `backend/email`. New providers go in `backend/email/providers.js`.
@@ -102,6 +102,26 @@ On the Resume page an applicant can upload a PDF, or have one made. They write t
 - The free plan has a daily limit for the whole site. AI Studio shows it. Each applicant can use the AI 5 times a day, see `backend/controllers/resumeController.js`.
 - Documents (certificates, transcript, NID) are private. A company can open only those the applicant ticks for that application, and only while they stay ticked. Admins cannot open them in the panel, but whoever has access to the server's files can.
 
+## Interviews
+
+After approving an applicant, a company can set an interview: date, time, length and a note, either online or in person at an address. The applicant gets a notification and an email, also when it is changed or cancelled, and sees it under Applications. If the email fails, the interview is saved anyway and the company is told. Rejecting the applicant removes the interview.
+
+- Online interviews are video calls on the site itself, run by [LiveKit](https://livekit.io). In the admin panel under Video, enter the server URL, API key and API secret of a LiveKit Cloud project, then press Test. Without them only in-person interviews can be set.
+- The Join button shows from 15 minutes before the interview until an hour after its planned end. Only that company and that applicant can join.
+- LiveKit Cloud's free plan has a [monthly limit](https://docs.livekit.io/deploy/admin/quotas-and-limits/): 5,000 participant minutes and 50 GB. A 30-minute interview with two people uses 60 minutes. Calls fail once it is used up, until the next month.
+- The site must be on HTTPS. Browsers give no camera otherwise, except on localhost.
+- For a test on your own computer, run `livekit-server --dev` and enter `ws://127.0.0.1:7880`, `devkey` and `secret`.
+
+## Security
+
+- **Passwords**: at least 8 characters, and easy ones are refused. "Forgot password" emails an 8-digit code that works for 10 minutes. It needs an email provider, like signing up. The admin's password is changed on the server only.
+- **Logins**: changing or resetting a password, or "Log out other devices" on the profile page, ends all other logins of that account. Changing `ADMIN_PASSWORD` does the same for the admin.
+- **Guessing**: ten wrong passwords lock an account for 15 minutes, and one address gets 30 tries in 15 minutes. A new password from "Forgot password" lifts the lock.
+- **Limits**: uploads, PDFs, applications, new jobs and interview emails are counted per account and hour, see `backend/middleware/limit.js`.
+- **Uploads**: the first bytes of a file must match its type.
+- **Browser rules**: `backend/middleware/headers.js` lets pages run only this site's own code and talk only to this site and the LiveKit server. A new outside service, such as analytics, must be added there or the browser blocks it.
+- `npm test` checks all this against the database `careerlink_test`, which it deletes and makes again.
+
 ## Good to know
 
 - In the code and the database an applicant is called `student`.
@@ -109,5 +129,4 @@ On the Resume page an applicant can upload a PDF, or have one made. They write t
 - Only Gmail addresses can register.
 - Photos and logos are public. A resume PDF opens only for the applicant, companies they applied to, and the admin.
 - Uploads are limited to 5 MB: JPG or PNG for images, PDF for resumes, either for documents.
-- Password reset is not built yet.
-- The lists of skills and document types live in `backend/constants.js` and `frontend/src/constants.js`. Keep them the same.
+- The lists of skills, document types and interview options live in `backend/constants.js` and `frontend/src/constants.js`. Keep them the same.

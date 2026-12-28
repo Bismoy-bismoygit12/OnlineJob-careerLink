@@ -8,6 +8,7 @@
     "server": "node backend/server.js",
     "build": "npm --prefix frontend install --include=dev && npm --prefix frontend run build",
     "dev": "concurrently \"npm run server\" \"npm --prefix frontend run dev\"",
+    "test": "node --test backend/test/*.test.js",
     "admin:reset-authenticator": "node backend/resetAuthenticator.js"
   },
   "keywords": [],
