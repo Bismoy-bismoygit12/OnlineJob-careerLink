@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import "@fontsource-variable/figtree";
 import "../styles.css";
 import { AuthProvider, useAuth } from "../auth";
+import ErrorBoundary from "../components/ErrorBoundary";
 import Shell from "../components/Shell";
 import AdminLogin from "./AdminLogin";
 import Ai from "./Ai";
@@ -33,10 +34,12 @@ function AdminPanel() {
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <AdminPanel />
-      </AuthProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <AdminPanel />
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>
 );

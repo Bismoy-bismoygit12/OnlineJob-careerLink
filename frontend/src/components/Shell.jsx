@@ -54,8 +54,10 @@ export function ThemeButton() {
 }
 
 export default function Shell({ role }) {
+  const { user } = useAuth();
   return (
-    <DataProvider role={role}>
+    // The key drops what was loaded when another tab logs in as someone else
+    <DataProvider key={user.id} role={role}>
       <Frame role={role} />
     </DataProvider>
   );

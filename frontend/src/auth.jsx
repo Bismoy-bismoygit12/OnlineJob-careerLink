@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
-import { SESSION_EXPIRED, session } from "./api";
+import { isSessionChange, SESSION_EXPIRED, session } from "./api";
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -21,8 +21,14 @@ export function AuthProvider({ children }) {
   };
 
   useEffect(() => {
+    // Another tab logged in or out: this one follows, so it never shows one account and acts as another
+    const follow = (event) => isSessionChange(event) && setUser(session.read());
     window.addEventListener(SESSION_EXPIRED, signOut);
-    return () => window.removeEventListener(SESSION_EXPIRED, signOut);
+    window.addEventListener("storage", follow);
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED, signOut);
+      window.removeEventListener("storage", follow);
+    };
   }, []);
 
   return <AuthContext value={{ user, signIn, signOut }}>{children}</AuthContext>;

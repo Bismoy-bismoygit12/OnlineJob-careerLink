@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { authenticate, authorize } = require("../middleware/auth");
+const { hourly } = require("../middleware/limit");
 const { upload } = require("../utils/upload");
 const {
   getProfile,
@@ -25,10 +26,10 @@ router.use(authorize("company"));
 // Profile routes
 router.get("/profile", getProfile);
 router.put("/profile", updateProfile);
-router.post("/profile/logo", upload("logo"), uploadLogo);
+router.post("/profile/logo", hourly("upload", 40), upload("logo"), uploadLogo);
 
 // Job routes
-router.post("/jobs", createJob);
+router.post("/jobs", hourly("post-job", 30), createJob);
 router.get("/jobs", getMyJobs);
 router.put("/jobs/:jobId", updateJob);
 router.delete("/jobs/:jobId", deleteJob);
@@ -42,7 +43,8 @@ router.put("/applications/:applicationId/reject", rejectApplication);
 
 // Interview routes
 router.get("/video", getVideoReady);
-router.put("/applications/:applicationId/interview", saveInterview);
+// Each one sends an email
+router.put("/applications/:applicationId/interview", hourly("interview", 60), saveInterview);
 router.delete("/applications/:applicationId/interview", cancelInterview);
 
 module.exports = router;

@@ -87,7 +87,7 @@ export default function Jobs() {
             {applicationFor.has(open._id) ? (
               <p>You applied {timeAgo(applicationFor.get(open._id).appliedAt)}. <Status value={applicationFor.get(open._id).status} /></p>
             ) : (
-              <button className="btn primary wide" onClick={() => act(() => student.apply(open._id, chosen), "Applied")}>Apply</button>
+              <button className="btn primary wide" onClick={() => act(() => student.apply(open._id, chosen), "Applied", { reloadOnError: true })}>Apply</button>
             )}
           </div>
         </Sheet>

@@ -131,8 +131,10 @@ const decideApplication = (status) => async (req, res) => {
   const company = await ownCompany(req);
   const [application] = await findApplications("a.id = ? AND j.company_id = ?", [id(req.params.applicationId), company._id]);
   if (!application) throw httpError(404, "Application not found");
-  const { userId } = await findStudent(application.studentId);
   const word = status.toLowerCase();
+  // A second click must not tell the applicant again
+  if (application.status === status) return res.json({ message: `Application ${word}`, application });
+  const { userId } = await findStudent(application.studentId);
   await transaction(async (query) => {
     await query("UPDATE applications SET status = ? WHERE id = ?", [status, application._id]);
     if (status === "Rejected") await query("DELETE FROM interviews WHERE application_id = ?", [application._id]);

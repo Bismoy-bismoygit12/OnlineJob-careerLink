@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Briefcase, CaretRight, GraduationCap, PencilSimple, Plus, Trash, Wrench } from "@phosphor-icons/react";
 import { student } from "../../api";
 import { useAuth } from "../../auth";
+import Security from "../../components/Security";
 import { ConfirmButton, FileButton, Form, Orb, Panel, Sheet } from "../../components/ui";
 import { DEGREES, SKILLS } from "../../constants";
 import { useData } from "../../data";
@@ -81,18 +82,21 @@ export default function Profile() {
         />
       </Panel>
 
-      <nav className="stack" aria-label="Profile sections">
-        {Object.entries(LISTS).map(([key, { title, icon: Icon, heading }]) => (
-          <button key={key} type="button" className="section-button" aria-haspopup="dialog" onClick={() => setOpen(key)}>
-            <span className="orb"><Icon weight="fill" aria-hidden="true" /></span>
-            <span className="section-text">
-              <strong>{title}</strong>
-              <span className="dim">{summary(profile[key], heading)}</span>
-            </span>
-            <CaretRight weight="bold" aria-hidden="true" />
-          </button>
-        ))}
-      </nav>
+      <div className="stack">
+        <nav className="stack" aria-label="Profile sections">
+          {Object.entries(LISTS).map(([key, { title, icon: Icon, heading }]) => (
+            <button key={key} type="button" className="section-button" aria-haspopup="dialog" onClick={() => setOpen(key)}>
+              <span className="orb"><Icon weight="fill" aria-hidden="true" /></span>
+              <span className="section-text">
+                <strong>{title}</strong>
+                <span className="dim">{summary(profile[key], heading)}</span>
+              </span>
+              <CaretRight weight="bold" aria-hidden="true" />
+            </button>
+          ))}
+        </nav>
+        <Security />
+      </div>
 
       {open && <Section key={open} name={open} onClose={() => setOpen(null)} />}
     </div>

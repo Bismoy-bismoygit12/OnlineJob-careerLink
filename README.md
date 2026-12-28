@@ -23,9 +23,9 @@ Open http://localhost:5173. The API runs on port 3000. The admin panel is at htt
 
 Works on Namecheap's shared plans, which have Setup Node.js App in cPanel. The frontend is built beforehand, so nothing heavy runs there. Use a subdomain, so that a website already on the main domain stays as it is.
 
-Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `package-lock.json`, `backend` (without `uploads`) and `frontend/build`. Leave out `node_modules` and `.env`.
+Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `package-lock.json`, `backend` (without `uploads` and `test`), `frontend/build` and `frontend/.htaccess`. Leave out `node_modules` and `.env`.
 
-1. **Domains**: create a subdomain, for example `careerlink.example.com`. Take the folder cPanel suggests and leave it empty.
+1. **Domains**: create a subdomain, for example `careerlink.example.com`. Take the folder cPanel suggests and never put the site's files in it: everything there can be opened by anyone. Only the `.htaccess` that cPanel writes there belongs in it.
 2. **MySQL Databases**: create a database and a user with a generated password. Add the user to the database with ALL PRIVILEGES. cPanel puts your account name in front of both names; use the full names below.
 3. **File Manager**: in your home folder, next to `public_html` and not inside it, create the folder `careerlink`. Upload the zip there and extract it. `app.js` must be directly in `careerlink`.
 4. **Setup Node.js App**, Create Application: version 22 or 24, mode Production, application root `careerlink`, application URL the subdomain, startup file `app.js`. Add these variables:
@@ -112,6 +112,16 @@ After approving an applicant, a company can set an interview: date, time, length
 - The site must be on HTTPS. Browsers give no camera otherwise, except on localhost.
 - For a test on your own computer, run `livekit-server --dev` and enter `ws://127.0.0.1:7880`, `devkey` and `secret`.
 
+## Security
+
+- **Passwords**: at least 8 characters, and easy ones are refused. "Forgot password" emails an 8-digit code that works for 10 minutes. It needs an email provider, like signing up. The admin's password is changed on the server only.
+- **Logins**: changing or resetting a password, or "Log out other devices" on the profile page, ends all other logins of that account. Changing `ADMIN_PASSWORD` does the same for the admin.
+- **Guessing**: ten wrong passwords lock an account for 15 minutes, and one address gets 30 tries in 15 minutes. A new password from "Forgot password" lifts the lock.
+- **Limits**: uploads, PDFs, applications, new jobs and interview emails are counted per account and hour, see `backend/middleware/limit.js`.
+- **Uploads**: the first bytes of a file must match its type.
+- **Browser rules**: `backend/middleware/headers.js` lets pages run only this site's own code and talk only to this site and the LiveKit server. A new outside service, such as analytics, must be added there or the browser blocks it.
+- `npm test` checks all this against the database `careerlink_test`, which it deletes and makes again.
+
 ## Good to know
 
 - In the code and the database an applicant is called `student`.
@@ -119,5 +129,4 @@ After approving an applicant, a company can set an interview: date, time, length
 - Only Gmail addresses can register.
 - Photos and logos are public. A resume PDF opens only for the applicant, companies they applied to, and the admin.
 - Uploads are limited to 5 MB: JPG or PNG for images, PDF for resumes, either for documents.
-- Password reset is not built yet.
 - The lists of skills, document types and interview options live in `backend/constants.js` and `frontend/src/constants.js`. Keep them the same.

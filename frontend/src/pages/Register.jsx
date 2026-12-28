@@ -87,7 +87,7 @@ function DetailsStep({ onSent }) {
         </fieldset>
         {role === "company" && <label className="field">Company name <input name="companyName" autoComplete="organization" required /></label>}
         <label className="field">Gmail address <input name="email" type="email" autoComplete="username" pattern=".+@gmail\.com" title="Use an address ending in @gmail.com" required /></label>
-        <label className="field">Password <input name="password" type="password" autoComplete="new-password" minLength={6} required /></label>
+        <label className="field">Password, at least 8 characters <input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
         {error && <p role="alert" className="bad-text">{error}</p>}
         <button className="btn primary wide" disabled={busy}>{busy ? "Sending the code" : "Send code to my Gmail"}</button>
       </form>

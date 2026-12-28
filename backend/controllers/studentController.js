@@ -2,12 +2,11 @@ const { one, query, transaction } = require("../db");
 const { DEGREES, JOB_TYPES, SKILLS } = require("../constants");
 const { findApplications } = require("../data/applications");
 const { shareDocuments } = require("../data/documents");
-const { findJobs } = require("../data/jobs");
+const { findJobs, OPEN_JOB } = require("../data/jobs");
 const { toNotification } = require("../data/notifications");
 const { ownProfile } = require("../data/students");
 const { removeFile } = require("../utils/files");
 const { choice, date, httpError, id, number, text } = require("../utils/validate");
-
 
 const getProfile = async (req, res) => res.json(await ownProfile(req));
 
@@ -33,12 +32,14 @@ const uploadProfileImage = async (req, res) => {
 };
 
 // Education, skills and experience work the same way: a table and a check that returns its columns.
-const profileList = ({ key, table, label, columns }) => {
+// `check` may refuse a value because of the other entries.
+const MAX_ITEMS = 50;
+const profileList = ({ key, table, label, columns, check }) => {
   const own = async (req) => {
     const profile = await ownProfile(req);
     const item = profile[key].find((entry) => entry._id === req.params.itemId);
     if (!item) throw httpError(404, `${label} not found`);
-    return item;
+    return { item, others: profile[key].filter((entry) => entry !== item) };
   };
   const answer = async (req, res, word) => res.json({ message: `${label} ${word}`, profile: await ownProfile(req) });
 
@@ -46,16 +47,20 @@ const profileList = ({ key, table, label, columns }) => {
     add: async (req, res) => {
       const values = columns(req.body || {});
       const profile = await ownProfile(req);
+      if (profile[key].length >= MAX_ITEMS) throw httpError(400, `You can add up to ${MAX_ITEMS} of these`);
+      check?.(values, profile[key]);
       await query("INSERT INTO ?? SET ?", [table, { ...values, student_id: profile._id }]);
       await answer(req, res, "added");
     },
     update: async (req, res) => {
-      const item = await own(req);
-      await query("UPDATE ?? SET ? WHERE id = ?", [table, columns({ ...item, ...req.body }), item._id]);
+      const { item, others } = await own(req);
+      const values = columns({ ...item, ...req.body });
+      check?.(values, others);
+      await query("UPDATE ?? SET ? WHERE id = ?", [table, values, item._id]);
       await answer(req, res, "updated");
     },
     remove: async (req, res) => {
-      const item = await own(req);
+      const { item } = await own(req);
       await query("DELETE FROM ?? WHERE id = ?", [table, item._id]);
       await answer(req, res, "deleted");
     },
@@ -83,6 +88,9 @@ const skills = profileList({
     years_of_experience: number(body.yearsOfExperience, "Years of experience", { min: 0, max: 80 }),
     related_projects: text(body.relatedProjects, "Projects", { optional: true, max: 5000 }),
   }),
+  check: ({ skill }, others) => {
+    if (others.some((s) => s.skill === skill)) throw httpError(400, `${skill} is already on your profile. Edit that one instead.`);
+  },
 });
 
 const experience = profileList({
@@ -105,12 +113,12 @@ const experience = profileList({
 
 const browseJobs = async (req, res) => {
   const { jobType } = req.query;
-  if (!jobType) return res.json(await findJobs("j.is_active = 1"));
-  res.json(await findJobs("j.is_active = 1 AND j.job_type = ?", [choice(jobType, "Job type", JOB_TYPES)]));
+  if (!jobType) return res.json(await findJobs(OPEN_JOB));
+  res.json(await findJobs(`${OPEN_JOB} AND j.job_type = ?`, [choice(jobType, "Job type", JOB_TYPES)]));
 };
 
 const applyForJob = async (req, res) => {
-  const [job] = await findJobs("j.id = ? AND j.is_active = 1", [id(req.params.jobId)]);
+  const [job] = await findJobs(`${OPEN_JOB} AND j.id = ?`, [id(req.params.jobId)]);
   if (!job) throw httpError(404, "Job not found");
   const profile = await ownProfile(req);
   try {

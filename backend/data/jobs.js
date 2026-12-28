@@ -27,4 +27,7 @@ async function findJobs(where, params = []) {
   }));
 }
 
-module.exports = { findJobs };
+// What applicants may see: open jobs of companies the admin approves of right now
+const OPEN_JOB = "j.is_active = 1 AND c.user_id IN (SELECT id FROM users WHERE is_active = 1 AND is_approved = 1)";
+
+module.exports = { findJobs, OPEN_JOB };

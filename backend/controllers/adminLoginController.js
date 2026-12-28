@@ -3,10 +3,10 @@ const { Secret, TOTP } = require("otpauth");
 const QRCode = require("qrcode");
 const { one, query } = require("../db");
 const { addAttempt, clearAttempts } = require("../data/attempts");
-const { checkPassword, findLogin, findUser } = require("../data/users");
-const { JWT_SECRET } = require("../middleware/auth");
+const { findUser } = require("../data/users");
+const { JWT_SECRET, makeToken } = require("../middleware/auth");
 const { httpError, id, text } = require("../utils/validate");
-const { passwordText } = require("./authController");
+const { checkLogin, passwordText } = require("./authController");
 
 const PERIOD = 30;
 const MAX_WRONG = 5;
@@ -22,12 +22,8 @@ const startLogin = async (req, res) => {
   const email = text(body.email, "Email").toLowerCase();
   const password = passwordText(body.password);
 
-  const found = email === process.env.ADMIN_EMAIL?.trim().toLowerCase() ? await findLogin(email) : null;
-  if (!found || found.user.role !== "admin" || !found.user.isActive || !(await checkPassword(password, found.hash))) {
-    throw httpError(401, "Invalid credentials");
-  }
-
-  const { _id } = found.user;
+  const isAdmin = (user) => user.role === "admin" && user.isActive && email === process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const { _id } = await checkLogin(email, password, isAdmin);
   const answer = { ticket: jwt.sign({ adminTicket: _id }, JWT_SECRET, { expiresIn: "10m" }) };
 
   // INSERT IGNORE keeps an existing secret, so a QR code scanned a moment ago stays valid.
@@ -43,7 +39,7 @@ const finishLogin = async (req, res) => {
   const body = req.body || {};
   let ticket;
   try {
-    ticket = jwt.verify(text(body.ticket, "Ticket", { max: 1000 }), JWT_SECRET);
+    ticket = jwt.verify(text(body.ticket, "Ticket", { max: 1000 }), JWT_SECRET, { algorithms: ["HS256"] });
   } catch {
     throw httpError(401, "This login took too long. Enter your password again.");
   }
@@ -72,7 +68,7 @@ const finishLogin = async (req, res) => {
 
   res.json({
     message: "Admin login successful",
-    token: jwt.sign({ userId: user._id, otp: true }, JWT_SECRET, { expiresIn: "12h" }),
+    token: await makeToken(user._id, { claims: { otp: true }, expiresIn: "12h" }),
     user: { id: user._id, email: user.email, role: user.role, isApproved: user.isApproved },
   });
 };

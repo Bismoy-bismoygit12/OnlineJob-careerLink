@@ -7,6 +7,7 @@ import CompanyJobs from "./pages/company/Jobs";
 import CompanyOverview from "./pages/company/Overview";
 import CompanyProfile from "./pages/company/Profile";
 import Home from "./home/Home";
+import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Applications from "./pages/student/Applications";
@@ -24,6 +25,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={user ? <Navigate to={homeFor(user)} replace /> : <Home />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/register" element={<Register />} />
 
       <Route element={<RequireRole role="student" />}>
