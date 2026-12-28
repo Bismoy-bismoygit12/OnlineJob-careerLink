@@ -1,7 +1,7 @@
-import { AreaChart, SplitBars } from "../../components/charts";
-import { Panel, Stats } from "../../components/ui";
-import { useData } from "../../data";
-import { byWeek } from "../../lib";
+import { AreaChart, SplitBars } from "../components/charts";
+import { Panel, Stats } from "../components/ui";
+import { useData } from "../data";
+import { byWeek } from "../lib";
 
 export default function Overview() {
   const { statistics: s, students, companies } = useData();

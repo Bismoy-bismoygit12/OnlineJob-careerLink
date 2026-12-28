@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Trash } from "@phosphor-icons/react";
-import { admin } from "../../api";
-import { ConfirmButton, Empty, Orb, Panel, Segments } from "../../components/ui";
-import { useData } from "../../data";
-import { formatDate } from "../../lib";
+import { admin } from "../api";
+import { ConfirmButton, Empty, Orb, Panel, Segments } from "../components/ui";
+import { useData } from "../data";
+import { formatDate } from "../lib";
 
 const stateOf = (c) => (!c.isActive ? "rejected" : c.isApproved ? "approved" : "pending");
 

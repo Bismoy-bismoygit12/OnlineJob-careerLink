@@ -17,7 +17,7 @@ npm run dev
 
 The database `careerlink` and its tables are created on the first start. You can see them in phpMyAdmin. The `DB_` lines in `.env` hold the connection; WAMP's defaults are already filled in.
 
-Open http://localhost:5173. The API runs on port 3000. The admin logs in at `/admin/login`.
+Open http://localhost:5173. The API runs on port 3000. The admin panel is at http://localhost:5173/admin.
 
 ## Put it live on Railway
 
@@ -35,7 +35,13 @@ Open http://localhost:5173. The API runs on port 3000. The admin logs in at `/ad
 
 Railway runs `npm run build`, then `npm start`.
 
-Changing `ADMIN_PASSWORD` and restarting changes the admin's password.
+## Admin panel
+
+The panel at `/admin` is separate from the student and company site. Logging in takes the email and password from `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then a 6-digit code from Google Authenticator or a similar app. The first login shows a QR code to scan, so do it yourself as soon as the site is live.
+
+- Changing `ADMIN_EMAIL` or `ADMIN_PASSWORD` and restarting changes the login. Only the account in `ADMIN_EMAIL` works.
+- Lost the phone? Run `npm run admin:reset-authenticator` on the server. The next login shows a new QR code.
+- Five wrong codes in a row lock the login for 15 minutes.
 
 ## Good to know
 

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { MagnifyingGlass, Trash } from "@phosphor-icons/react";
-import { admin } from "../../api";
-import { ConfirmButton, Empty, Orb, Panel } from "../../components/ui";
-import { useData } from "../../data";
-import { formatDate, studentName } from "../../lib";
+import { admin } from "../api";
+import { ConfirmButton, Empty, Orb, Panel } from "../components/ui";
+import { useData } from "../data";
+import { formatDate, studentName } from "../lib";
 
 export default function Students() {
   const { students, act } = useData();

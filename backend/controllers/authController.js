@@ -59,22 +59,9 @@ const login = async (req, res) => {
   res.json(signedIn("Login successful", user));
 };
 
-// Only the account set in ADMIN_EMAIL
-const adminLogin = async (req, res) => {
-  const body = req.body || {};
-  const email = text(body.email, "Email").toLowerCase();
-  const password = passwordText(body.password);
-
-  const found = email === process.env.ADMIN_EMAIL?.trim().toLowerCase() ? await findLogin(email) : null;
-  if (!found || found.user.role !== "admin" || !found.user.isActive || !(await checkPassword(password, found.hash))) {
-    throw httpError(401, "Invalid credentials");
-  }
-  res.json(signedIn("Admin login successful", found.user));
-};
-
 // Password reset needs an email service, which is not set up yet.
 const forgotPassword = (req, res) => {
   res.status(501).json({ message: "Password reset is not available yet" });
 };
 
-module.exports = { register, login, adminLogin, forgotPassword };
+module.exports = { register, login, passwordText, forgotPassword };

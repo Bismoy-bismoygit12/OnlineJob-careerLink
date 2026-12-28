@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export const homeFor = (user) =>
-  ({ student: "/jobs", company: "/company", admin: "/admin" })[user?.role] ?? "/login";
+  ({ student: "/jobs", company: "/company" })[user?.role] ?? "/login";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(session.read);
@@ -33,7 +33,7 @@ export function RequireRole({ role }) {
   const { user } = useAuth();
   const location = useLocation();
   if (!user) {
-    return <Navigate to={role === "admin" ? "/admin/login" : "/login"} state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
   return user.role === role ? <Outlet /> : <Navigate to={homeFor(user)} replace />;
 }

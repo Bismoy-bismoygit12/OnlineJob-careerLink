@@ -4,9 +4,9 @@ const router = express.Router();
 const {
   register,
   login,
-  adminLogin,
   forgotPassword,
 } = require("../controllers/authController");
+const { startLogin, finishLogin } = require("../controllers/adminLoginController");
 
 // Slows down password guessing
 router.use(
@@ -22,7 +22,8 @@ router.use(
 // Public routes
 router.post("/register", register);
 router.post("/login", login);
-router.post("/admin/login", adminLogin);
+router.post("/admin/login", startLogin);
+router.post("/admin/verify", finishLogin);
 router.post("/forgot-password", forgotPassword);
 
 module.exports = router;

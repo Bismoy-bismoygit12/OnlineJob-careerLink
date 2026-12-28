@@ -12,6 +12,9 @@ const ensureAdmin = async () => {
   const email = validate.email(process.env.ADMIN_EMAIL);
   if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
 
+  // Only the account in ADMIN_EMAIL is an admin; one set earlier loses its access.
+  await query("UPDATE users SET is_active = (email = ?) WHERE role = 'admin'", [email]);
+
   const found = await findLogin(email);
   if (!found) {
     await query("INSERT INTO users (email, password, role, is_approved, created_at) VALUES (?, ?, 'admin', 1, ?)", [

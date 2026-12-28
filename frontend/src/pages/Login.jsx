@@ -4,7 +4,7 @@ import { auth } from "../api";
 import { homeFor, useAuth } from "../auth";
 import AuthFrame from "../components/AuthFrame";
 
-export default function Login({ admin = false }) {
+export default function Login() {
   const { user, signIn } = useAuth();
   const from = useLocation().state?.from?.pathname;
   const [error, setError] = useState("");
@@ -18,7 +18,7 @@ export default function Login({ admin = false }) {
     setBusy(true);
     setError("");
     try {
-      signIn(await (admin ? auth.adminLogin(data) : auth.login(data)));
+      signIn(await auth.login(data));
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -26,21 +26,19 @@ export default function Login({ admin = false }) {
   }
 
   return (
-    <AuthFrame title={admin ? "Admin log in" : "Log in"}>
+    <AuthFrame title="Log in">
       <form className="form" onSubmit={submit}>
-        {!admin && (
-          <fieldset className="segments">
-            <legend>I am a</legend>
-            <label><input type="radio" name="role" value="student" defaultChecked /><span>Student</span></label>
-            <label><input type="radio" name="role" value="company" /><span>Company</span></label>
-          </fieldset>
-        )}
+        <fieldset className="segments">
+          <legend>I am a</legend>
+          <label><input type="radio" name="role" value="student" defaultChecked /><span>Student</span></label>
+          <label><input type="radio" name="role" value="company" /><span>Company</span></label>
+        </fieldset>
         <label className="field">Gmail address <input name="email" type="email" autoComplete="username" required /></label>
         <label className="field">Password <input name="password" type="password" autoComplete="current-password" required /></label>
         {error && <p role="alert" className="bad-text">{error}</p>}
         <button className="btn primary wide" disabled={busy}>Log in</button>
       </form>
-      {!admin && <p>New here? <Link to="/register">Create an account</Link></p>}
+      <p>New here? <Link to="/register">Create an account</Link></p>
     </AuthFrame>
   );
 }

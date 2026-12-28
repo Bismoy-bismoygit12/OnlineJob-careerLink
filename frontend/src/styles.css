@@ -258,6 +258,13 @@ button.card:hover { background: var(--control-on); }
 .gate-form { display: grid; gap: 22px; align-content: center; justify-items: stretch; padding: 40px; min-height: 520px; }
 .gate-form header { display: flex; justify-content: space-between; align-items: center; }
 .gate-form > .btn { justify-self: start; }
+.otp-setup { display: flex; flex-wrap: wrap; gap: 18px; }
+.otp-setup img { border-radius: 12px; }
+.otp-setup > div { flex: 1; min-width: 150px; }
+.otp-setup details { margin-top: 10px; }
+.otp-setup summary { cursor: pointer; }
+.otp-setup code { overflow-wrap: anywhere; }
+.field .otp { font-size: 22px; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1000px) {
   .charts, .columns { grid-template-columns: minmax(0, 1fr); }

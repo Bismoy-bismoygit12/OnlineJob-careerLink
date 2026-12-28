@@ -1,11 +1,14 @@
-const TOKEN_KEY = "careerlink_token";
-const USER_KEY = "careerlink_user";
+// The admin panel keeps its own login, so both can be open in one browser.
+const PANEL = location.pathname.startsWith("/admin") ? "careerlink_admin" : "careerlink";
+const TOKEN_KEY = `${PANEL}_token`;
+const USER_KEY = `${PANEL}_user`;
 
 export const session = {
   read() {
     try {
       const user = JSON.parse(localStorage.getItem(USER_KEY));
-      return localStorage.getItem(TOKEN_KEY) ? user : null;
+      const belongsHere = (user?.role === "admin") === (PANEL === "careerlink_admin");
+      return localStorage.getItem(TOKEN_KEY) && belongsHere ? user : null;
     } catch {
       return null;
     }
@@ -63,6 +66,7 @@ export const auth = {
   register: (data) => json("POST", "/auth/register", data),
   login: (data) => json("POST", "/auth/login", data),
   adminLogin: (data) => json("POST", "/auth/admin/login", data),
+  adminVerify: (data) => json("POST", "/auth/admin/verify", data),
 };
 
 // Education, skills and experience share the same three calls.

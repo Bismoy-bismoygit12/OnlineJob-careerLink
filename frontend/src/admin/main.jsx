@@ -1,0 +1,36 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import "@fontsource-variable/inter";
+import "../styles.css";
+import { AuthProvider, useAuth } from "../auth";
+import Shell from "../components/Shell";
+import AdminLogin from "./AdminLogin";
+import Companies from "./Companies";
+import Overview from "./Overview";
+import Students from "./Students";
+
+function AdminPanel() {
+  const { user } = useAuth();
+  if (!user) return <AdminLogin />;
+  return (
+    <Routes>
+      <Route element={<Shell role="admin" />}>
+        <Route path="/admin" element={<Overview />} />
+        <Route path="/admin/companies" element={<Companies />} />
+        <Route path="/admin/students" element={<Students />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/admin" replace />} />
+    </Routes>
+  );
+}
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <AdminPanel />
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>
+);

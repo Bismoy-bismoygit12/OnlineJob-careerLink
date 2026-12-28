@@ -27,6 +27,11 @@ app.use("/api", (req, res) => res.status(404).json({ message: "API route not fou
 
 // React build
 const buildPath = path.join(__dirname, "..", "frontend", "build");
+// The admin panel is a page of its own, so the public site never loads its code.
+app.get(["/admin", "/admin/*path"], (req, res) => {
+  res.set({ "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY" });
+  res.sendFile(path.join(buildPath, "admin", "index.html"));
+});
 app.use(express.static(buildPath));
 app.use((req, res) => res.sendFile(path.join(buildPath, "index.html")));
 

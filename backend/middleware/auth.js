@@ -16,15 +16,16 @@ const authenticate = async (req, res, next) => {
     return res.status(401).json({ message: "No token, authorization denied" });
   }
 
-  let userId;
+  let claims;
   try {
-    userId = id(jwt.verify(token, JWT_SECRET).userId);
+    claims = jwt.verify(token, JWT_SECRET);
   } catch {
     return res.status(401).json({ message: "Token is not valid" });
   }
 
-  const user = await findUser(userId);
-  if (!user?.isActive) {
+  const user = await findUser(id(claims.userId));
+  // Admin tokens only count when an authenticator code was given for them.
+  if (!user?.isActive || (user.role === "admin" && !claims.otp)) {
     return res.status(401).json({ message: "Invalid or inactive token" });
   }
   req.user = user;

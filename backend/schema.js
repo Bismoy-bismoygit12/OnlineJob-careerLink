@@ -14,6 +14,15 @@ module.exports = [
     is_approved TINYINT(1) NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL`
   ),
+  // The authenticator app secret. "enabled" turns on once a first code was accepted.
+  table(
+    "admin_authenticators",
+    `user_id INT UNSIGNED PRIMARY KEY,
+    secret VARCHAR(64) NOT NULL,
+    enabled TINYINT(1) NOT NULL DEFAULT 0,
+    last_step BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
   table(
     "student_profiles",
     `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
