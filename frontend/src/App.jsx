@@ -5,7 +5,7 @@ import Applicants from "./pages/company/Applicants";
 import CompanyJobs from "./pages/company/Jobs";
 import CompanyOverview from "./pages/company/Overview";
 import CompanyProfile from "./pages/company/Profile";
-import Landing from "./pages/Landing";
+import Home from "./home/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Applications from "./pages/student/Applications";
@@ -18,7 +18,7 @@ export default function App() {
   const { user } = useAuth();
   return (
     <Routes>
-      <Route path="/" element={user ? <Navigate to={homeFor(user)} replace /> : <Landing />} />
+      <Route path="/" element={user ? <Navigate to={homeFor(user)} replace /> : <Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 

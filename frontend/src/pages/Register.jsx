@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { auth } from "../api";
 import { homeFor, useAuth } from "../auth";
 import AuthFrame from "../components/AuthFrame";
@@ -55,7 +55,8 @@ export default function Register() {
 }
 
 function DetailsStep({ onSent }) {
-  const [role, setRole] = useState("student");
+  const asked = useLocation().state?.role; // the home page links here for companies
+  const [role, setRole] = useState(asked === "company" ? "company" : "student");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
