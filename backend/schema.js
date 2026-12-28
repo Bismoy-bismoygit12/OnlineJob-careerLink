@@ -29,6 +29,22 @@ module.exports = [
     created_at DATETIME NOT NULL,
     KEY signup_email (email)`
   ),
+  // Goes up when a password changes or someone logs out their other devices. Logins made before that stop working.
+  table(
+    "user_sessions",
+    `user_id INT UNSIGNED PRIMARY KEY,
+    version INT UNSIGNED NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
+  // The newest "forgot password" code of an account, see controllers/passwordController.js
+  table(
+    "password_resets",
+    `user_id INT UNSIGNED PRIMARY KEY,
+    code_hash CHAR(64) NOT NULL,
+    sent_at DATETIME(3) NOT NULL,
+    wrong_codes INT UNSIGNED NOT NULL DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
   // The authenticator app secret. "enabled" turns on once a first code was accepted.
   table(
     "admin_authenticators",
@@ -37,6 +53,12 @@ module.exports = [
     enabled TINYINT(1) NOT NULL DEFAULT 0,
     last_step BIGINT UNSIGNED NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
+  ),
+  table(
+    "attempts",
+    `name VARCHAR(191) PRIMARY KEY,
+    hits INT UNSIGNED NOT NULL,
+    reset_at DATETIME(3) NOT NULL`
   ),
   // `secrets` is encrypted, see utils/secretBox.js
   table(
@@ -50,6 +72,24 @@ module.exports = [
     secrets TEXT NOT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 0,
     last_used_at DATETIME NULL,
+    last_error VARCHAR(500) NOT NULL DEFAULT ''`
+  ),
+  // One row. `secrets` is encrypted, see utils/secretBox.js
+  table(
+    "ai_settings",
+    `id TINYINT UNSIGNED PRIMARY KEY,
+    model VARCHAR(100) NOT NULL,
+    secrets TEXT NOT NULL,
+    last_used_at DATETIME NULL,
+    last_error VARCHAR(500) NOT NULL DEFAULT ''`
+  ),
+  // One row: the LiveKit server for video calls. `secrets` is encrypted, see utils/secretBox.js
+  table(
+    "video_settings",
+    `id TINYINT UNSIGNED PRIMARY KEY,
+    server_url VARCHAR(255) NOT NULL,
+    secrets TEXT NOT NULL,
+    last_checked_at DATETIME NULL,
     last_error VARCHAR(500) NOT NULL DEFAULT ''`
   ),
   table(
@@ -95,6 +135,25 @@ module.exports = [
     end_date DATE NOT NULL,
     FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
   ),
+  // The resume text an applicant or the AI wrote, as JSON. See resume/draft.js
+  table(
+    "student_resumes",
+    `student_id INT UNSIGNED PRIMARY KEY,
+    draft MEDIUMTEXT NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  // Certificates, transcripts, NID and so on. Private until listed in application_documents.
+  table(
+    "student_documents",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    student_id INT UNSIGNED NOT NULL,
+    kind VARCHAR(30) NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    file VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
   table(
     "company_profiles",
     `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -138,6 +197,28 @@ module.exports = [
     UNIQUE KEY one_application (job_id, student_id),
     FOREIGN KEY (job_id) REFERENCES jobs (id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  // Which documents the applicant shows to the company with this application
+  table(
+    "application_documents",
+    `application_id INT UNSIGNED NOT NULL,
+    document_id INT UNSIGNED NOT NULL,
+    PRIMARY KEY (application_id, document_id),
+    FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
+    FOREIGN KEY (document_id) REFERENCES student_documents (id) ON DELETE CASCADE`
+  ),
+  // At most one per application. `room` is the name of its LiveKit room.
+  table(
+    "interviews",
+    `application_id INT UNSIGNED PRIMARY KEY,
+    kind VARCHAR(20) NOT NULL,
+    starts_at DATETIME NOT NULL,
+    minutes SMALLINT UNSIGNED NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    note TEXT NOT NULL,
+    room CHAR(36) NOT NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE`
   ),
   table(
     "notifications",

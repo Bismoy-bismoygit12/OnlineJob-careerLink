@@ -6,7 +6,8 @@ const { findJobs } = require("../data/jobs");
 const { notify } = require("../data/notifications");
 const { findStudent, findStudents } = require("../data/students");
 const { findUser } = require("../data/users");
-const { removeFile } = require("../utils/upload");
+const { emailCancelled, isAhead } = require("../email/interviews");
+const { removeFile } = require("../utils/files");
 const { choice, choices, httpError, id, number, text } = require("../utils/validate");
 
 const ownCompany = async (req) => {
@@ -36,11 +37,10 @@ const updateProfile = async (req, res) => {
 };
 
 const uploadLogo = async (req, res) => {
-  if (!req.file) throw httpError(400, "No file uploaded");
   const company = await ownCompany(req);
-  const logo = `/uploads/logos/${req.file.filename}`;
+  const logo = req.savedFile;
   await query("UPDATE company_profiles SET logo = ? WHERE id = ?", [logo, company._id]);
-  removeFile(company.logo);
+  await removeFile(company.logo);
   res.json({ message: "Logo uploaded", logoUrl: logo });
 };
 
@@ -89,7 +89,13 @@ const updateJob = async (req, res) => {
 // Its applications go with it
 const deleteJob = async (req, res) => {
   const job = await ownJob(req);
-  await query("DELETE FROM jobs WHERE id = ?", [job._id]);
+  const planned = (await findApplications("a.job_id = ?", [job._id])).filter(isAhead);
+  const applicants = await findStudents("id", planned.map((a) => a.studentId));
+  await transaction(async (query) => {
+    await query("DELETE FROM jobs WHERE id = ?", [job._id]);
+    for (const { userId } of applicants) await notify(query, userId, "interview_cancelled", `Your interview for ${job.title} was cancelled`);
+  });
+  await Promise.all(planned.map((a) => emailCancelled(a, "The company removed this job.")));
   res.json({ message: "Job deleted" });
 };
 
@@ -125,13 +131,17 @@ const decideApplication = (status) => async (req, res) => {
   const company = await ownCompany(req);
   const [application] = await findApplications("a.id = ? AND j.company_id = ?", [id(req.params.applicationId), company._id]);
   if (!application) throw httpError(404, "Application not found");
-  const { userId } = await findStudent(application.studentId);
   const word = status.toLowerCase();
+  // A second click must not tell the applicant again
+  if (application.status === status) return res.json({ message: `Application ${word}`, application });
+  const { userId } = await findStudent(application.studentId);
   await transaction(async (query) => {
     await query("UPDATE applications SET status = ? WHERE id = ?", [status, application._id]);
+    if (status === "Rejected") await query("DELETE FROM interviews WHERE application_id = ?", [application._id]);
     await notify(query, userId, `application_${word}`, `Your application for ${application.jobId.title} has been ${word}`);
   });
-  res.json({ message: `Application ${word}`, application: { ...application, status } });
+  if (status === "Rejected" && isAhead(application)) await emailCancelled(application, "The company decided not to go on with your application.");
+  res.json({ message: `Application ${word}`, application: { ...application, status, interview: status === "Rejected" ? null : application.interview } });
 };
 
 module.exports = {

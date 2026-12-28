@@ -33,7 +33,7 @@ export default function Students() {
                   </div>
                   <ConfirmButton
                     className="round" label="Delete applicant" title={`Delete ${name}?`}
-                    text="The account, profile, resume and applications will be deleted for good."
+                    text="The account, profile, resume, documents and applications will be deleted for good."
                     onConfirm={() => act(() => admin.deleteUser(s._id), `${name} deleted`)}
                   ><Trash weight="fill" /></ConfirmButton>
                 </li>

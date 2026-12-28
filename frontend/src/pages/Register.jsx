@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { auth } from "../api";
 import { homeFor, useAuth } from "../auth";
 import AuthFrame from "../components/AuthFrame";
@@ -55,7 +55,8 @@ export default function Register() {
 }
 
 function DetailsStep({ onSent }) {
-  const [role, setRole] = useState("student");
+  const asked = useLocation().state?.role; // the home page links here for companies
+  const [role, setRole] = useState(asked === "company" ? "company" : "student");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -86,7 +87,7 @@ function DetailsStep({ onSent }) {
         </fieldset>
         {role === "company" && <label className="field">Company name <input name="companyName" autoComplete="organization" required /></label>}
         <label className="field">Gmail address <input name="email" type="email" autoComplete="username" pattern=".+@gmail\.com" title="Use an address ending in @gmail.com" required /></label>
-        <label className="field">Password <input name="password" type="password" autoComplete="new-password" minLength={6} required /></label>
+        <label className="field">Password, at least 8 characters <input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
         {error && <p role="alert" className="bad-text">{error}</p>}
         <button className="btn primary wide" disabled={busy}>{busy ? "Sending the code" : "Send code to my Gmail"}</button>
       </form>

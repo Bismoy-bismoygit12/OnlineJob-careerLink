@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, X } from "@phosphor-icons/react";
+import { documentName } from "../lib";
 
 const HUES = ["blue", "pink", "orange", "green", "violet", "teal"];
 const hueFor = (text) => HUES[[...text].reduce((sum, c) => sum + c.charCodeAt(0), 0) % HUES.length];
@@ -77,7 +78,8 @@ export const Status = ({ value }) => <span className={`status ${value.toLowerCas
 // A side sheet built on <dialog>, so focus and Escape work natively
 export function Sheet({ title, onClose, children, small = false }) {
   const ref = useRef(null);
-  useEffect(() => {
+  // A layout effect closes the dialog before it leaves the page, so focus returns to the button that opened it
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();
@@ -87,7 +89,11 @@ export function Sheet({ title, onClose, children, small = false }) {
       ref={ref}
       className={small ? "sheet small" : "sheet"}
       aria-label={title}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onCancel={(e) => {
+        if (e.target !== ref.current) return; // from a sheet opened on top of this one
+        e.preventDefault();
+        onClose();
+      }}
       onMouseDown={(e) => e.target === ref.current && onClose()}
     >
       <div className="sheet-body">
@@ -153,7 +159,7 @@ export function Form({ fields, values = {}, submitLabel, onSubmit, onCancel }) {
   );
 }
 
-function Field({ name, label, type = "text", options, value, half, ...rest }) {
+export function Field({ name, label, type = "text", options, value, half, ...rest }) {
   if (type === "checks") return <Checks name={name} label={label} options={options} value={value} />;
   return (
     <label className={half ? "field half" : "field"}>
@@ -190,6 +196,21 @@ function Checks({ name, label, options, value = [] }) {
             onChange={(e) => setChosen(e.target.checked ? [...chosen, option] : chosen.filter((o) => o !== option))}
           />
           {option}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+// `documents` with a checkbox each. `chosen` is a list of their ids.
+export function DocumentChecks({ documents, chosen, onChange }) {
+  return (
+    <fieldset className="checks">
+      <legend>Documents for this company</legend>
+      {documents.map((d) => (
+        <label key={d._id}>
+          <input type="checkbox" checked={chosen.includes(d._id)} onChange={(e) => onChange(e.target.checked ? [...chosen, d._id] : chosen.filter((id) => id !== d._id))} />
+          {documentName(d)}
         </label>
       ))}
     </fieldset>

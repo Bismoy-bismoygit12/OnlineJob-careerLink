@@ -1,5 +1,5 @@
-const { query } = require("../db");
-const { checkPassword, findLogin, hashPassword } = require("../data/users");
+const { query, transaction } = require("../db");
+const { checkPassword, endSessions, findLogin, hashPassword } = require("../data/users");
 const validate = require("./validate");
 
 // Creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD, or updates its password.
@@ -30,7 +30,11 @@ const ensureAdmin = async () => {
     throw new Error("ADMIN_EMAIL already belongs to an applicant or company account");
   }
   if (!(await checkPassword(password, found.hash))) {
-    await query("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(password), found.user._id]);
+    const hash = await hashPassword(password);
+    await transaction(async (query) => {
+      await query("UPDATE users SET password = ? WHERE id = ?", [hash, found.user._id]);
+      await endSessions(query, found.user._id);
+    });
   }
 };
 

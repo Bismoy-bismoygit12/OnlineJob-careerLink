@@ -1,6 +1,15 @@
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 export const formatDate = (value) => dateFormat.format(new Date(value));
 
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+export const formatDateTime = (value) => dateTimeFormat.format(new Date(value));
+
+// For <input type="datetime-local">, in the visitor's own time zone
+export function inputDateTime(value) {
+  const date = new Date(value);
+  return new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 export function timeAgo(value) {
   const minutes = Math.round((new Date(value) - Date.now()) / 60000);
@@ -9,6 +18,15 @@ export function timeAgo(value) {
   if (minutes > -43200) return relative.format(Math.round(minutes / 1440), "day");
   return formatDate(value);
 }
+
+// "NID", or "Certificate: Web design course" when it was given a name of its own
+export const documentName = ({ kind, title }) => (title === kind ? kind : `${kind}: ${title}`);
+
+// After a change to an interview. `emailed` is null when nothing changed.
+export const interviewDone = (what) => ({ emailed }) =>
+  emailed === null ? "Nothing changed"
+    : emailed ? `${what}. The applicant gets an email.`
+    : `${what}. The email did not go out, but the applicant sees it on CareerLink.`;
 
 export const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 

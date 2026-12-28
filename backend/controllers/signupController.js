@@ -1,11 +1,11 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const { one, query, transaction } = require("../db");
-const { findLogin, hashPassword } = require("../data/users");
+const { findLogin, hashPassword, newPassword } = require("../data/users");
 const { sendEmail } = require("../email");
 const { JWT_SECRET } = require("../middleware/auth");
 const { choice, email: checkEmail, httpError, id, text } = require("../utils/validate");
-const { passwordText, signedIn } = require("./authController");
+const { signedIn } = require("./authController");
 
 // Signing up takes two steps: the form, then a code sent to that address.
 // Until the code is right the details wait in `signups`, and no account exists.
@@ -36,7 +36,7 @@ async function sendCode(to, code) {
 const findSignup = async (ticket) => {
   let signupId;
   try {
-    signupId = jwt.verify(text(ticket, "Ticket", { max: 1000 }), JWT_SECRET).signupTicket;
+    signupId = jwt.verify(text(ticket, "Ticket", { max: 1000 }), JWT_SECRET, { algorithms: ["HS256"] }).signupTicket;
   } catch {
     // handled below, like a sign up that is no longer there
   }
@@ -45,12 +45,20 @@ const findSignup = async (ticket) => {
   return row;
 };
 
+// Across every sign up for this address
+async function checkEmailsSent(email) {
+  const { sent } = await one("SELECT COALESCE(SUM(emails_sent), 0) AS sent FROM signups WHERE email = ? AND created_at > ?", [
+    email,
+    ago(60 * 60 * 1000),
+  ]);
+  if (Number(sent) >= MAX_PER_HOUR) throw httpError(429, "Too many codes were sent to this address. Try again in an hour.");
+}
+
 // Step 1
 const register = async (req, res) => {
   const body = req.body || {};
   const email = checkEmail(body.email);
-  const password = passwordText(body.password);
-  if (password.length < 6) throw httpError(400, "Password must be at least 6 characters");
+  const password = newPassword(body.password, email);
   const role = choice(body.role, "Role", ["student", "company"]);
   const companyName = role === "company" ? text(body.companyName, "Company name") : "";
 
@@ -60,11 +68,7 @@ const register = async (req, res) => {
   }
 
   await query("DELETE FROM signups WHERE created_at < ?", [ago(24 * 60 * 60 * 1000)]);
-  const { sent } = await one("SELECT COALESCE(SUM(emails_sent), 0) AS sent FROM signups WHERE email = ? AND created_at > ?", [
-    email,
-    ago(60 * 60 * 1000),
-  ]);
-  if (Number(sent) >= MAX_PER_HOUR) throw httpError(429, "Too many codes were sent to this address. Try again in an hour.");
+  await checkEmailsSent(email);
 
   const now = new Date();
   const { insertId } = await query("INSERT INTO signups SET ?", [
@@ -84,7 +88,7 @@ const register = async (req, res) => {
 
 const resendCode = async (req, res) => {
   const signup = await findSignup(req.body?.ticket);
-  if (signup.emails_sent >= MAX_PER_HOUR) throw httpError(429, "Too many codes were sent to this address. Try again in an hour.");
+  await checkEmailsSent(signup.email);
 
   // Claims the slot first, so two quick clicks send one email.
   const { affectedRows } = await query("UPDATE signups SET code_sent_at = ?, emails_sent = emails_sent + 1 WHERE id = ? AND code_sent_at <= ?", [
@@ -130,7 +134,7 @@ const verifyCode = async (req, res) => {
       await query("DELETE FROM signups WHERE email = ?", [email]);
       return String(insertId);
     });
-    res.status(201).json(signedIn("Registration successful", { _id: userId, email, role, isApproved }));
+    res.status(201).json(await signedIn("Registration successful", { _id: userId, email, role, isApproved }));
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") throw httpError(400, "User already exists");
     throw error;

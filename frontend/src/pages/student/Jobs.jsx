@@ -2,17 +2,18 @@ import { useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { student } from "../../api";
 import { JobFacts } from "../../components/JobFacts";
-import { Empty, Orb, Segments, Sheet, Skills, Status } from "../../components/ui";
+import { DocumentChecks, Empty, Orb, Segments, Sheet, Skills, Status } from "../../components/ui";
 import { JOB_TYPES } from "../../constants";
 import { useData } from "../../data";
 import { plural, skillMatch, timeAgo } from "../../lib";
 
 export default function Jobs() {
-  const { jobs, applied, profile, act } = useData();
+  const { jobs, applied, profile, documents, act } = useData();
   const [type, setType] = useState("");
   const [order, setOrder] = useState("new");
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState(null);
+  const [chosen, setChosen] = useState([]); // documents to send along, none unless ticked
 
   const applicationFor = new Map(applied.applications.map((a) => [a.jobId?._id, a]));
   const words = search.trim().toLowerCase();
@@ -49,7 +50,7 @@ export default function Jobs() {
             const application = applicationFor.get(job._id);
             return (
               <li key={job._id}>
-                <button type="button" className="card" onClick={() => setOpenId(job._id)}>
+                <button type="button" className="card" onClick={() => { setOpenId(job._id); setChosen([]); }}>
                   <span className="card-head">
                     <Orb name={job.companyId?.companyName} image={job.companyId?.logo} />
                     <span className="card-title"><strong>{job.title}</strong><small>{job.companyId?.companyName}</small></span>
@@ -76,11 +77,17 @@ export default function Jobs() {
           <Skills items={skillMatch(open, profile).needed} />
           <h3>About the job</h3>
           <p className="prose">{open.description}</p>
+          {documents.length > 0 && !applicationFor.has(open._id) && (
+            <div className="share">
+              <DocumentChecks documents={documents} chosen={chosen} onChange={setChosen} />
+              <p className="dim">Only the ones you tick are sent. You can change this later under Applications.</p>
+            </div>
+          )}
           <div className="sheet-foot">
             {applicationFor.has(open._id) ? (
               <p>You applied {timeAgo(applicationFor.get(open._id).appliedAt)}. <Status value={applicationFor.get(open._id).status} /></p>
             ) : (
-              <button className="btn primary wide" onClick={() => act(() => student.apply(open._id), "Applied")}>Apply</button>
+              <button className="btn primary wide" onClick={() => act(() => student.apply(open._id, chosen), "Applied", { reloadOnError: true })}>Apply</button>
             )}
           </div>
         </Sheet>

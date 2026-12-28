@@ -1,86 +1,46 @@
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
+const { httpError } = require("./validate");
+const { saveFile } = require("./files");
 
-// Create uploads directory if it doesn't exist
-// Railway names the folder of an attached volume. Without one, its disk is emptied on every deploy.
-const { UPLOADS_DIR, RAILWAY_VOLUME_MOUNT_PATH, RAILWAY_ENVIRONMENT_NAME } = process.env;
-const uploadsDir = path.resolve(
-  UPLOADS_DIR || (RAILWAY_VOLUME_MOUNT_PATH ? path.join(RAILWAY_VOLUME_MOUNT_PATH, "uploads") : path.join(__dirname, "../uploads"))
-);
-if (RAILWAY_ENVIRONMENT_NAME && !RAILWAY_VOLUME_MOUNT_PATH) {
-  console.warn("No volume is attached: photos and resumes will be lost on the next deploy");
-}
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-// Storage configuration
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    let uploadPath = uploadsDir;
-    
-    if (file.fieldname === "profileImage") {
-      uploadPath = path.join(uploadsDir, "profiles");
-    } else if (file.fieldname === "logo") {
-      uploadPath = path.join(uploadsDir, "logos");
-    } else if (file.fieldname === "resume") {
-      uploadPath = path.join(uploadsDir, "resumes");
-    }
-    
-    if (!fs.existsSync(uploadPath)) {
-      fs.mkdirSync(uploadPath, { recursive: true });
-    }
-    
-    cb(null, uploadPath);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, file.fieldname + "-" + uniqueSuffix + extensions[file.mimetype]);
-  },
-});
+// frontend/src/api.js checks the same size before sending.
+const MAX_MB = 5;
 
 // The extension comes from the checked type, never from the uploaded name.
-const extensions = {
-  "image/jpeg": ".jpg",
-  "image/jpg": ".jpg",
-  "image/png": ".png",
-  "application/pdf": ".pdf",
+const image = { "image/jpeg": ".jpg", "image/png": ".png" };
+const kinds = {
+  profileImage: { folder: "profiles", types: image },
+  logo: { folder: "logos", types: image },
+  resume: { folder: "resumes", types: { "application/pdf": ".pdf" } },
+  document: { folder: "documents", types: { "application/pdf": ".pdf", ...image } },
 };
 
-// Turns a stored "/uploads/..." value into its path on disk
-const filePath = (stored) => path.join(uploadsDir, stored.replace(/^\/uploads\//, ""));
-
-const removeFile = (stored) => {
-  if (stored) fs.rmSync(filePath(stored), { force: true });
+// The browser only says what a file is. Its first bytes show what it really is.
+const starts = (...bytes) => (buffer) => buffer.subarray(0, bytes.length).equals(Buffer.from(bytes));
+const looksLike = {
+  "image/jpeg": starts(0xff, 0xd8, 0xff),
+  "image/png": starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
+  "application/pdf": (buffer) => buffer.subarray(0, 1024).includes("%PDF-"),
 };
 
-// File filter
-const fileFilter = (req, file, cb) => {
-  const allowedMimes = {
-    "profileImage": ["image/jpeg", "image/jpg", "image/png"],
-    "logo": ["image/jpeg", "image/jpg", "image/png"],
-    "resume": ["application/pdf"],
+// Reads one file from the form and saves it. The handler finds its address in req.savedFile.
+// `check` runs before anything is saved and may throw.
+const upload = (field, check) => {
+  const { folder, types } = kinds[field];
+  const read = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_MB * 1024 * 1024, files: 1, fields: 5, fieldSize: 10 * 1024 },
+    fileFilter: (req, file, done) =>
+      types[file.mimetype] ? done(null, true) : done(httpError(400, `Invalid file type. Allowed types: ${Object.keys(types).join(", ")}`)),
+  }).single(field);
+
+  const save = async (req, res, next) => {
+    if (!req.file) throw httpError(400, "No file uploaded");
+    if (!looksLike[req.file.mimetype](req.file.buffer)) throw httpError(400, "This file is damaged or not what its name says. Choose another one.");
+    await check?.(req);
+    req.savedFile = await saveFile(folder, types[req.file.mimetype], req.file.buffer);
+    next();
   };
-
-  const allowedTypes = allowedMimes[file.fieldname] || [];
-  
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    const error = new Error(`Invalid file type. Allowed types: ${allowedTypes.join(", ")}`);
-    error.status = 400;
-    cb(error, false);
-  }
+  return [read, save];
 };
 
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
-  },
-  fileFilter: fileFilter,
-});
-
-module.exports = { upload, uploadsDir, filePath, removeFile };
-
+module.exports = { upload, MAX_MB };

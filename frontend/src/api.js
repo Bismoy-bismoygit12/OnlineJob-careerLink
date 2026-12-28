@@ -3,6 +3,9 @@ const PANEL = location.pathname.startsWith("/admin") ? "careerlink_admin" : "car
 const TOKEN_KEY = `${PANEL}_token`;
 const USER_KEY = `${PANEL}_user`;
 
+// True for the browser's "storage" event when another tab logged in or out
+export const isSessionChange = ({ key }) => key === null || key === TOKEN_KEY;
+
 export const session = {
   read() {
     try {
@@ -14,8 +17,9 @@ export const session = {
     }
   },
   save(token, user) {
-    localStorage.setItem(TOKEN_KEY, token);
+    // The token last: other tabs read both as soon as it changes
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    localStorage.setItem(TOKEN_KEY, token);
   },
   clear() {
     localStorage.removeItem(TOKEN_KEY);
@@ -47,7 +51,8 @@ async function request(method, path, body) {
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    if (response.status === 401 && token && !path.startsWith("/auth/")) {
+    // Unless another login has replaced it meanwhile. Without any token, another tab logged out.
+    if (response.status === 401 && token === localStorage.getItem(TOKEN_KEY) && !path.startsWith("/auth/")) {
       window.dispatchEvent(new Event(SESSION_EXPIRED));
     }
     throw new Error(data.message || "Something went wrong. Try again.");
@@ -56,8 +61,13 @@ async function request(method, path, body) {
 }
 
 const json = async (...args) => (await request(...args)).json();
-const upload = (path, field, file) => {
+// backend/utils/upload.js has the same limit
+const MAX_MB = 5;
+const upload = async (path, field, file, values = {}) => {
+  if (file.size > MAX_MB * 1024 * 1024) throw new Error(`File is larger than ${MAX_MB} MB`);
   const form = new FormData();
+  // The server reads the values before the file, so they come first
+  for (const [name, value] of Object.entries(values)) form.append(name, value);
   form.append(field, file);
   return json("POST", path, form);
 };
@@ -66,9 +76,17 @@ export const auth = {
   register: (data) => json("POST", "/auth/register", data),
   resendCode: (ticket) => json("POST", "/auth/register/resend", { ticket }),
   verifyCode: (data) => json("POST", "/auth/register/verify", data),
+  forgotPassword: (email) => json("POST", "/auth/forgot-password", { email }),
+  resetPassword: (data) => json("POST", "/auth/reset-password", data),
   login: (data) => json("POST", "/auth/login", data),
   adminLogin: (data) => json("POST", "/auth/admin/login", data),
   adminVerify: (data) => json("POST", "/auth/admin/verify", data),
+};
+
+// Both answer with a new login for this device, see components/Security.jsx
+export const account = {
+  changePassword: (data) => json("PUT", "/account/password", data),
+  endOtherSessions: () => json("POST", "/account/end-other-sessions"),
 };
 
 // Education, skills and experience share the same three calls.
@@ -86,9 +104,16 @@ export const student = {
   skills: profileList("skills"),
   experience: profileList("experience"),
   uploadResume: (file) => upload("/student/resume/upload", "resume", file),
-  generateResume: () => json("POST", "/student/resume/generate"),
+  resume: () => json("GET", "/student/resume"),
+  saveResume: (draft) => json("PUT", "/student/resume", draft),
+  writeResume: (notes) => json("POST", "/student/resume/ai", { notes }),
+  useResume: () => json("POST", "/student/resume/use"),
+  documents: () => json("GET", "/student/documents"),
+  addDocument: (file, values) => upload("/student/documents", "document", file, values),
+  deleteDocument: (id) => json("DELETE", `/student/documents/${id}`),
+  shareDocuments: (applicationId, documents) => json("PUT", `/student/applications/${applicationId}/documents`, { documents }),
   jobs: (jobType) => json("GET", `/student/jobs${jobType ? `?jobType=${encodeURIComponent(jobType)}` : ""}`),
-  apply: (jobId) => json("POST", `/student/jobs/${jobId}/apply`),
+  apply: (jobId, documents) => json("POST", `/student/jobs/${jobId}/apply`, { documents }),
   applied: () => json("GET", "/student/jobs/applied"),
   notifications: () => json("GET", "/student/notifications"),
   markRead: (id) => json("PUT", `/student/notifications/${id}/read`),
@@ -107,6 +132,15 @@ export const company = {
   studentResume: (studentId) => json("GET", `/company/applications/students/${studentId}/resume`),
   approve: (id) => json("PUT", `/company/applications/${id}/approve`),
   reject: (id) => json("PUT", `/company/applications/${id}/reject`),
+  video: () => json("GET", "/company/video"),
+  saveInterview: (id, data) => json("PUT", `/company/applications/${id}/interview`, data),
+  cancelInterview: (id) => json("DELETE", `/company/applications/${id}/interview`),
+};
+
+// The video call, the same for the applicant and the company
+export const interviews = {
+  get: (applicationId) => json("GET", `/interviews/${applicationId}`),
+  join: (applicationId) => json("POST", `/interviews/${applicationId}/join`),
 };
 
 export const admin = {
@@ -122,8 +156,20 @@ export const admin = {
   activateProvider: (id) => json("PUT", `/admin/email/${id}/activate`),
   testProvider: (id, to) => json("POST", `/admin/email/${id}/test`, { to }),
   deleteProvider: (id) => json("DELETE", `/admin/email/${id}`),
+  ai: () => json("GET", "/admin/ai"),
+  saveAi: (data) => json("PUT", "/admin/ai", data),
+  testAi: () => json("POST", "/admin/ai/test"),
+  deleteAi: () => json("DELETE", "/admin/ai"),
+  video: () => json("GET", "/admin/video"),
+  saveVideo: (data) => json("PUT", "/admin/video", data),
+  testVideo: () => json("POST", "/admin/video/test"),
+  deleteVideo: () => json("DELETE", "/admin/video"),
 };
 
-// Resume PDFs need the token, so they are fetched rather than linked to.
-export const resumeUrl = async (studentId) =>
-  URL.createObjectURL(await (await request("GET", `/resumes/${studentId}`)).blob());
+// Private files need the token, so they are fetched rather than linked to.
+const blobUrl = async (path) => URL.createObjectURL(await (await request("GET", path)).blob());
+export const fileUrls = {
+  resume: (studentId) => blobUrl(`/resumes/${studentId}`),
+  resumePreview: () => blobUrl("/student/resume/pdf"),
+  document: (id) => blobUrl(`/documents/${id}`),
+};

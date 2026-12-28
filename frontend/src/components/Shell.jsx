@@ -1,33 +1,36 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
-  Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, Moon, SignOut, SquaresFour, Student, Sun, UserCircle, Users,
+  Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, Moon, SignOut, Sparkle, SquaresFour, Sun, UserCircle, Users, VideoCamera,
 } from "@phosphor-icons/react";
 import { useAuth } from "../auth";
 import { DataProvider, useData } from "../data";
 import { byStatus, studentName } from "../lib";
+import { LogoMark, LogoName } from "./Logo";
 import { Orb } from "./ui";
 
-// `hue` colours the page's circle in the dock
+// The first page of each role is its home
 const NAV = {
   student: [
-    { to: "/jobs", label: "Jobs", icon: Briefcase, hue: "blue" },
-    { to: "/applications", label: "Applications", icon: Kanban, hue: "orange" },
-    { to: "/profile", label: "Profile", icon: UserCircle, hue: "violet" },
-    { to: "/resume", label: "Resume", icon: FileText, hue: "green" },
-    { to: "/notifications", label: "Notifications", icon: Bell, hue: "pink", badge: (d) => d.notifications.filter((n) => !n.isRead).length },
+    { to: "/jobs", label: "Jobs", icon: Briefcase },
+    { to: "/applications", label: "Applications", icon: Kanban },
+    { to: "/profile", label: "Profile", icon: UserCircle },
+    { to: "/resume", label: "Resume", icon: FileText },
+    { to: "/notifications", label: "Notifications", icon: Bell, badge: (d) => d.notifications.filter((n) => !n.isRead).length },
   ],
   company: [
-    { to: "/company", label: "Overview", icon: SquaresFour, hue: "pink" },
-    { to: "/company/applicants", label: "Applicants", icon: Kanban, hue: "orange", badge: (d) => byStatus(d.applications, "Pending").length },
-    { to: "/company/jobs", label: "Jobs", icon: Briefcase, hue: "blue" },
-    { to: "/company/profile", label: "Company", icon: Buildings, hue: "violet" },
+    { to: "/company", label: "Overview", icon: SquaresFour },
+    { to: "/company/applicants", label: "Applicants", icon: Kanban, badge: (d) => byStatus(d.applications, "Pending").length },
+    { to: "/company/jobs", label: "Jobs", icon: Briefcase },
+    { to: "/company/profile", label: "Company", icon: Buildings },
   ],
   admin: [
-    { to: "/admin", label: "Overview", icon: ChartBar, hue: "pink" },
-    { to: "/admin/companies", label: "Companies", icon: Buildings, hue: "blue", badge: (d) => d.companies.filter((c) => c.isActive && !c.isApproved).length },
-    { to: "/admin/applicants", label: "Applicants", icon: Users, hue: "violet" },
-    { to: "/admin/email", label: "Email", icon: EnvelopeSimple, hue: "orange" },
+    { to: "/admin", label: "Overview", icon: ChartBar },
+    { to: "/admin/companies", label: "Companies", icon: Buildings, badge: (d) => d.companies.filter((c) => c.isActive && !c.isApproved).length },
+    { to: "/admin/applicants", label: "Applicants", icon: Users },
+    { to: "/admin/email", label: "Email", icon: EnvelopeSimple },
+    { to: "/admin/ai", label: "AI", icon: Sparkle },
+    { to: "/admin/video", label: "Video", icon: VideoCamera },
   ],
 };
 
@@ -37,12 +40,12 @@ function useTheme() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("careerlink_theme", theme);
   }, [theme]);
-  return [theme, () => setTheme(theme === "dark" ? "glass" : "dark")];
+  return [theme, () => setTheme(theme === "dark" ? "light" : "dark")];
 }
 
 export function ThemeButton() {
   const [theme, toggle] = useTheme();
-  const label = theme === "dark" ? "Switch to glass theme" : "Switch to dark theme";
+  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
   return (
     <button type="button" className="round" onClick={toggle} aria-label={label} title={label}>
       {theme === "dark" ? <Sun weight="fill" /> : <Moon weight="fill" />}
@@ -51,8 +54,10 @@ export function ThemeButton() {
 }
 
 export default function Shell({ role }) {
+  const { user } = useAuth();
   return (
-    <DataProvider role={role}>
+    // The key drops what was loaded when another tab logs in as someone else
+    <DataProvider key={user.id} role={role}>
       <Frame role={role} />
     </DataProvider>
   );
@@ -68,12 +73,20 @@ function Frame({ role }) {
     document.title = `${current?.label ?? "Home"} - CareerLink`;
   }, [current?.label]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
-    <div className="desk">
-      <Rail items={items} />
-      <div className="window">
-        <main className="window-scroll" key={pathname}>
-          <Header role={role} page={current} />
+    <>
+      <Bar role={role} items={items} />
+      <div className="desk">
+        <Rail items={items} />
+        <main className="page" key={pathname}>
+          <header className={current === items[0] ? "page-head home-head" : "page-head"}>
+            <h1>{current?.label}</h1>
+            <NextUp role={role} />
+          </header>
           {data.ready ? (
             <Outlet />
           ) : data.error ? (
@@ -87,61 +100,59 @@ function Frame({ role }) {
           )}
         </main>
       </div>
-      <Dock role={role} items={items} />
-    </div>
+      <Dock items={items} />
+    </>
   );
 }
 
-function Rail({ items }) {
-  const { signOut } = useAuth();
-  return (
-    <nav className="rail" aria-label="Main">
-      {items.map(({ to, label, icon: Icon, count }) => (
-        <NavLink key={to} to={to} end={to === "/company" || to === "/admin"}>
-          <span className="rail-icon"><Icon weight="fill" />{count > 0 && <i className="dot" />}</span>
-          <span className="rail-label">{label}</span>
-          {count > 0 && <span className="count" aria-label={`${count} new`}>{count}</span>}
-        </NavLink>
-      ))}
-      <button type="button" className="rail-end" onClick={signOut}>
-        <span className="rail-icon"><SignOut weight="fill" /></span>
-        <span className="rail-label">Log out</span>
-      </button>
-    </nav>
-  );
-}
-
-function Header({ role, page }) {
+function Bar({ role, items }) {
   const { user, signOut } = useAuth();
   const { profile } = useData();
-  const Icon = page?.icon ?? Student;
   const name = role === "company" ? profile?.companyName : role === "student" ? studentName(profile, user.email) : user.email;
   const image = role === "company" ? profile?.logo : profile?.personalDetails?.profileImage;
-  const orb = <Orb name={name ?? user.email} image={image} size={38} />;
+  const orb = <Orb name={name ?? user.email} image={image} size={42} />;
   return (
-    <header className="top">
-      <span className="top-icon"><Icon weight="fill" /></span>
-      <h1>{page?.label}</h1>
-      <div className="top-actions">
+    <header className="bar">
+      <Link className="logo" to={items[0].to}><LogoMark /><LogoName /></Link>
+      <div className="bar-actions">
         <ThemeButton />
-        <button type="button" className="round only-small" onClick={signOut} aria-label="Log out"><SignOut weight="fill" /></button>
+        <button type="button" className="round only-small" onClick={signOut} aria-label="Log out"><SignOut weight="bold" /></button>
         {role === "admin" ? orb : <Link to={role === "company" ? "/company/profile" : "/profile"} aria-label="Your profile">{orb}</Link>}
       </div>
     </header>
   );
 }
 
-function Dock({ role, items }) {
+// Opens to show its labels when pointed at. Hidden on phones, where the dock is the menu.
+function Rail({ items }) {
+  const { signOut } = useAuth();
+  return (
+    <nav className="rail" aria-label="Main">
+      {items.map(({ to, label, icon: Icon, count }) => (
+        <NavLink key={to} to={to} end={to === items[0].to}>
+          <span className="rail-icon"><Icon weight="fill" />{count > 0 && <i className="dot" />}</span>
+          <span className="rail-label">{label}</span>
+          {count > 0 && <span className="count" aria-label={`${count} new`}>{count}</span>}
+        </NavLink>
+      ))}
+      <button type="button" className="rail-end" onClick={signOut}>
+        <span className="rail-icon"><SignOut weight="bold" /></span>
+        <span className="rail-label">Log out</span>
+      </button>
+    </nav>
+  );
+}
+
+function Dock({ items }) {
   return (
     <nav className="dock" aria-label="Quick access">
-      {items.map(({ to, label, icon: Icon, hue, count }) => (
-        <NavLink key={to} to={to} end={to === "/company" || to === "/admin"} className="dock-item">
-          <span className={`orb ${hue}`}><Icon weight="fill" /></span>
+      {items.map(({ to, label, icon: Icon, count }) => (
+        <NavLink key={to} to={to} end={to === items[0].to} className="dock-item">
+          <span className="dock-icon"><Icon weight="fill" /></span>
           {count > 0 && <span className="dock-count" aria-label={`${count} new`}>{count}</span>}
           <span className="dock-label">{label}</span>
         </NavLink>
       ))}
-      <NextUp role={role} />
     </nav>
   );
 }
@@ -153,7 +164,8 @@ function NextUp({ role }) {
   let next = null;
   if (role === "student") {
     const unread = data.notifications.find((n) => !n.isRead);
-    if (unread) next = { to: "/notifications", title: "New answer", text: unread.message, name: "New answer" };
+    const title = unread?.type.startsWith("interview") ? "Interview" : "New answer";
+    if (unread) next = { to: "/notifications", title, text: unread.message, name: title };
   } else if (role === "company") {
     const waiting = byStatus(data.applications, "Pending").at(-1);
     if (waiting) {
@@ -167,7 +179,7 @@ function NextUp({ role }) {
   if (!next) return null;
   return (
     <Link to={next.to} className="next-up">
-      <Orb name={next.name} image={next.image} size={38} />
+      <Orb name={next.name} image={next.image} size={42} />
       <span><strong>{next.title}</strong><small>{next.text}</small></span>
     </Link>
   );
