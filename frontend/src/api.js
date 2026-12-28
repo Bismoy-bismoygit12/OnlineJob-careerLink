@@ -1,5 +1,6 @@
 // The admin panel keeps its own login, so both can be open in one browser.
-const PANEL = location.pathname.startsWith("/admin") ? "careerlink_admin" : "careerlink";
+// There is no address yet while the pages are being built.
+const PANEL = globalThis.location?.pathname.startsWith("/admin") ? "careerlink_admin" : "careerlink";
 const TOKEN_KEY = `${PANEL}_token`;
 const USER_KEY = `${PANEL}_user`;
 

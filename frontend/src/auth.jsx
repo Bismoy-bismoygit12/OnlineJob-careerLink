@@ -1,6 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { Navigate, Outlet, useLocation } from "react-router";
+"use client";
+
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { isSessionChange, SESSION_EXPIRED, session } from "./api";
+import AuthFrame from "./components/AuthFrame";
+import { AfterLogin, Navigate, ToLogin } from "./navigation";
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -9,7 +12,9 @@ export const homeFor = (user) =>
   ({ student: "/dashboard", company: "/company" })[user?.role] ?? "/login";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(session.read);
+  // undefined until the browser has looked: pages are built beforehand, when nobody is logged in yet
+  const [user, setUser] = useState();
+  useLayoutEffect(() => setUser(session.read()), []);
 
   const signIn = ({ token, user }) => {
     session.save(token, user);
@@ -34,12 +39,17 @@ export function AuthProvider({ children }) {
   return <AuthContext value={{ user, signIn, signOut }}>{children}</AuthContext>;
 }
 
-// The server enforces roles too; this only sends people to the right page.
-export function RequireRole({ role }) {
+// The server enforces roles too; this only sends people to the right page. Without a role, everyone who is logged in may pass.
+export function RequireRole({ role, children }) {
   const { user } = useAuth();
-  const location = useLocation();
-  if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-  return user.role === role ? <Outlet /> : <Navigate to={homeFor(user)} replace />;
+  if (user === undefined) return null;
+  if (!user) return <ToLogin />;
+  return !role || user.role === role ? children : <Navigate to={homeFor(user)} />;
+}
+
+// For the pages before login. The form waits until it can be sent the right way, so a password never ends up in the address.
+export function GuestOnly({ title, children }) {
+  const { user } = useAuth();
+  if (user === undefined) return <AuthFrame title={title} />;
+  return user ? <AfterLogin home={homeFor(user)} /> : children;
 }

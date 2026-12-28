@@ -2,7 +2,7 @@
 
 A job portal for applicants and companies. Applicants build a profile, see how well each job fits their skills and apply. Companies post jobs and approve or reject applicants. An admin approves companies.
 
-Express and MySQL in `backend/`, React (Vite) in `frontend/`. One server serves both.
+Express and MySQL in `backend/`, Next.js in `frontend/`. One server serves both: `npm run build` turns the Next.js pages into files in `frontend/out`, and Express hands them out together with the API.
 
 ## Run it on your computer
 
@@ -17,13 +17,13 @@ npm run dev
 
 The database `careerlink` and its tables are created on the first start. You can see them in phpMyAdmin. The `DB_` lines in `.env` hold the connection; WAMP's defaults are already filled in.
 
-Open http://localhost:5173. The API runs on port 3000. The admin panel is at http://localhost:5173/admin.
+Open http://localhost:5173, where Next.js shows your changes as you save. The API runs on port 3000. The admin panel is at http://localhost:5173/admin.
 
 ## Put it live on cPanel (Namecheap)
 
 Works on Namecheap's shared plans, which have Setup Node.js App in cPanel. The frontend is built beforehand, so nothing heavy runs there. Use a subdomain, so that a website already on the main domain stays as it is.
 
-Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `package-lock.json`, `backend` (without `uploads` and `test`), `frontend/build` and `frontend/.htaccess`. Leave out `node_modules` and `.env`.
+Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `package-lock.json`, `backend` (without `uploads` and `test`), `frontend/out` and `frontend/.htaccess`. Leave out `node_modules` and `.env`.
 
 1. **Domains**: create a subdomain, for example `careerlink.example.com`. Take the folder cPanel suggests and never put the site's files in it: everything there can be opened by anyone. Only the `.htaccess` that cPanel writes there belongs in it.
 2. **MySQL Databases**: create a database and a user with a generated password. Add the user to the database with ALL PRIVILEGES. cPanel puts your account name in front of both names; use the full names below.
@@ -124,6 +124,9 @@ After approving an applicant, a company can set an interview: date, time, length
 
 ## Good to know
 
+- Each folder in `frontend/src/app` with a `page.jsx` is an address of the site. What it shows is in `frontend/src/views`.
+- The pages are files made beforehand, so Next.js features that need its own server (server actions, route handlers for changing data, `next/image` resizing, addresses like `/jobs/[id]`) do not work. Put data and rules in `backend/`, and ids behind a `?`, as in `/interview?id=`.
+- No `style={...}` in what shows before login: the browser protection blocks it in ready-made pages. `npm test` checks this after a build.
 - In the code and the database an applicant is called `student`.
 - Tables are defined in `backend/schema.js`. A change there does not alter tables that already exist.
 - Only Gmail addresses can register.
