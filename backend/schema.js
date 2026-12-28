@@ -23,6 +23,20 @@ module.exports = [
     last_step BIGINT UNSIGNED NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
   ),
+  // `secrets` is encrypted, see utils/secretBox.js
+  table(
+    "email_providers",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(30) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    from_name VARCHAR(255) NOT NULL,
+    from_email VARCHAR(255) NOT NULL,
+    settings TEXT NOT NULL,
+    secrets TEXT NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 0,
+    last_used_at DATETIME NULL,
+    last_error VARCHAR(500) NOT NULL DEFAULT ''`
+  ),
   table(
     "student_profiles",
     `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

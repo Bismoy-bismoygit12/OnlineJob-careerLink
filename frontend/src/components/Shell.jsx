@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
-  Bell, Briefcase, Buildings, ChartBar, FileText, Kanban, Moon, SignOut, SquaresFour, Student, Sun, UserCircle, Users,
+  Bell, Briefcase, Buildings, ChartBar, EnvelopeSimple, FileText, Kanban, Moon, SignOut, SquaresFour, Student, Sun, UserCircle, Users,
 } from "@phosphor-icons/react";
 import { useAuth } from "../auth";
 import { DataProvider, useData } from "../data";
@@ -27,6 +27,7 @@ const NAV = {
     { to: "/admin", label: "Overview", icon: ChartBar, hue: "pink" },
     { to: "/admin/companies", label: "Companies", icon: Buildings, hue: "blue", badge: (d) => d.companies.filter((c) => c.isActive && !c.isApproved).length },
     { to: "/admin/students", label: "Students", icon: Users, hue: "violet" },
+    { to: "/admin/email", label: "Email", icon: EnvelopeSimple, hue: "orange" },
   ],
 };
 

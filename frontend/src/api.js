@@ -114,6 +114,12 @@ export const admin = {
   approveCompany: (id) => json("PUT", `/admin/companies/${id}/approve`),
   rejectCompany: (id) => json("PUT", `/admin/companies/${id}/reject`),
   deleteUser: (id) => json("DELETE", `/admin/users/${id}`),
+  email: () => json("GET", "/admin/email"),
+  addProvider: (data) => json("POST", "/admin/email", data),
+  updateProvider: (id, data) => json("PUT", `/admin/email/${id}`, data),
+  activateProvider: (id) => json("PUT", `/admin/email/${id}/activate`),
+  testProvider: (id, to) => json("POST", `/admin/email/${id}/test`, { to }),
+  deleteProvider: (id) => json("DELETE", `/admin/email/${id}`),
 };
 
 // Resume PDFs need the token, so they are fetched rather than linked to.

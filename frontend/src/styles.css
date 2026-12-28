@@ -240,6 +240,7 @@ button.card:hover { background: var(--control-on); }
 .sheet-body { min-height: 100%; display: flex; flex-direction: column; padding: 24px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
 .sheet-head h2 { font-size: 21px; overflow-wrap: anywhere; }
+.provider-type { margin-bottom: 16px; }
 .sheet.small .row { margin-top: 22px; }
 .sheet-foot { position: sticky; bottom: 0; margin: auto -24px -24px; padding: 18px 24px; background: var(--float); }
 .sheet-foot .btn { flex: 1; min-height: 44px; }

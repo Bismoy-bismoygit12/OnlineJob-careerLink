@@ -5,7 +5,7 @@ import { admin, company, student } from "./api";
 const loaders = {
   student: { profile: student.profile, jobs: () => student.jobs(), applied: student.applied, notifications: student.notifications },
   company: { profile: company.profile, jobs: company.jobs, applications: company.applications },
-  admin: { statistics: admin.statistics, students: admin.students, companies: admin.companies },
+  admin: { statistics: admin.statistics, students: admin.students, companies: admin.companies, email: admin.email },
 };
 
 const DataContext = createContext(null);
@@ -38,11 +38,12 @@ export function DataProvider({ role, children }) {
 
   // Runs a change, then refreshes. Resolves to true when the change went through.
   const act = useCallback(
-    async (change, done) => {
+    async (change, done, { reloadOnError = false } = {}) => {
       try {
         await change();
       } catch (e) {
         setToast({ text: e.message, bad: true });
+        if (reloadOnError) await load();
         return false;
       }
       if (done) setToast({ text: done });

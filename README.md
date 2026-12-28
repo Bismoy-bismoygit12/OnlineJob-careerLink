@@ -43,11 +43,19 @@ The panel at `/admin` is separate from the student and company site. Logging in 
 - Lost the phone? Run `npm run admin:reset-authenticator` on the server. The next login shows a new QR code.
 - Five wrong codes in a row lock the login for 15 minutes.
 
+## Email
+
+Email providers are set up in the admin panel under Email, with no code change: custom SMTP, Gmail, Brevo, Resend, SendGrid, Mailgun, Mailjet or Postmark. One provider is in use at a time. "Send test" shows whether it works.
+
+- Keys and passwords are stored encrypted with a key made from `JWT_SECRET`. After changing `JWT_SECRET`, enter them again.
+- Railway allows SMTP only on its Pro plan. On the other plans use a provider with an API, such as Brevo. Custom SMTP and Gmail will not send there.
+- To send an email from code, call `sendEmail({ to, subject, text })` from `backend/email`. New providers go in `backend/email/providers.js`.
+
 ## Good to know
 
 - Tables are defined in `backend/schema.js`. A change there does not alter tables that already exist.
 - Only Gmail addresses can register.
 - Photos and logos are public. A resume PDF opens only for the student, companies they applied to, and the admin.
 - Uploads are limited to 5 MB: JPG or PNG for images, PDF for resumes.
-- Password reset is not built. It needs an email service.
+- Password reset is not built yet. No feature sends emails yet apart from the test.
 - The list of skills lives in `backend/constants.js` and `frontend/src/constants.js`. Keep them the same.
