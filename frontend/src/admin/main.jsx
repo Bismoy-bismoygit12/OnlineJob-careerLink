@@ -19,7 +19,7 @@ function AdminPanel() {
       <Route element={<Shell role="admin" />}>
         <Route path="/admin" element={<Overview />} />
         <Route path="/admin/companies" element={<Companies />} />
-        <Route path="/admin/students" element={<Students />} />
+        <Route path="/admin/applicants" element={<Students />} />
         <Route path="/admin/email" element={<Email />} />
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />

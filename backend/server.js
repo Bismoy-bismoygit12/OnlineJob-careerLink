@@ -43,7 +43,7 @@ app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     return res.status(400).json({ message: err.message });
   }
-  if (err.status >= 400 && err.status < 500) {
+  if ((err.status >= 400 && err.status < 500) || err.status === 503) {
     return res.status(err.status).json({ message: err.message });
   }
   console.error(err);

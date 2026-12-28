@@ -2,10 +2,10 @@ const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const router = express.Router();
 const {
-  register,
   login,
   forgotPassword,
 } = require("../controllers/authController");
+const { register, resendCode, verifyCode } = require("../controllers/signupController");
 const { startLogin, finishLogin } = require("../controllers/adminLoginController");
 
 // Slows down password guessing
@@ -21,6 +21,8 @@ router.use(
 
 // Public routes
 router.post("/register", register);
+router.post("/register/resend", resendCode);
+router.post("/register/verify", verifyCode);
 router.post("/login", login);
 router.post("/admin/login", startLogin);
 router.post("/admin/verify", finishLogin);

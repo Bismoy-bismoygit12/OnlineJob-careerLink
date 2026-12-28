@@ -2,7 +2,7 @@ import { ThemeButton } from "./Shell";
 
 const SITE = {
   line: "See which jobs fit the skills you already have.",
-  text: "Students build one profile and apply with it. Companies post jobs and answer applicants in one place.",
+  text: "Applicants build one profile and apply with it. Companies post jobs and answer them in one place.",
 };
 
 export default function AuthFrame({ title, intro = SITE, children }) {

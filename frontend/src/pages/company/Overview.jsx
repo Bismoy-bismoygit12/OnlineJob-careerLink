@@ -9,7 +9,7 @@ export default function Overview() {
   if (!jobs.length) {
     return (
       <>
-        <Empty title="Post your first job">Students can apply as soon as it is posted.</Empty>
+        <Empty title="Post your first job">Applicants can apply as soon as it is posted.</Empty>
         <p className="center"><Link className="btn primary" to="/company/jobs?new=1">Post a job</Link></p>
       </>
     );

@@ -8,7 +8,7 @@ import { formatDate, studentName } from "../lib";
 export default function Students() {
   const { students, act } = useData();
   const [search, setSearch] = useState("");
-  if (!students.length) return <Empty title="No students yet">Students show here when they register.</Empty>;
+  if (!students.length) return <Empty title="No applicants yet">Applicants show here when they register.</Empty>;
   const words = search.trim().toLowerCase();
   const shown = students.filter((s) => `${studentName(s.profile, s.email)} ${s.email}`.toLowerCase().includes(words));
   return (
@@ -16,7 +16,7 @@ export default function Students() {
       <div className="tools">
         <label className="search">
           <MagnifyingGlass weight="bold" aria-hidden="true" />
-          <input type="search" placeholder="Name or email" aria-label="Search students" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Name or email" aria-label="Search applicants" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
       </div>
       {shown.length ? (
@@ -32,7 +32,7 @@ export default function Students() {
                     <p className="dim">{s.email}, joined {formatDate(s.createdAt)}{s.profile?.skills.length > 0 && `. ${s.profile.skills.map((k) => k.skill).join(", ")}`}</p>
                   </div>
                   <ConfirmButton
-                    className="round" label="Delete student" title={`Delete ${name}?`}
+                    className="round" label="Delete applicant" title={`Delete ${name}?`}
                     text="The account, profile, resume and applications will be deleted for good."
                     onConfirm={() => act(() => admin.deleteUser(s._id), `${name} deleted`)}
                   ><Trash weight="fill" /></ConfirmButton>
@@ -41,7 +41,7 @@ export default function Students() {
             })}
           </ul>
         </Panel>
-      ) : <Empty title="No students match">Try another name or email.</Empty>}
+      ) : <Empty title="No applicants match">Try another name or email.</Empty>}
     </>
   );
 }

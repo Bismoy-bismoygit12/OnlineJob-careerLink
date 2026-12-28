@@ -11,7 +11,7 @@ export default function Overview() {
     <>
       <Stats
         items={[
-          { label: "Students", value: s.totalStudents },
+          { label: "Applicants", value: s.totalStudents },
           { label: "Companies", value: s.totalCompanies, note: waiting ? `${waiting} waiting for approval` : "None waiting", tone: waiting ? "warn" : "" },
           { label: "Open jobs", value: s.activeJobs, note: `${s.totalJobs} posted in total` },
           { label: "Applications", value: s.totalApplications, note: `${s.pendingApplications} without an answer` },
@@ -19,7 +19,7 @@ export default function Overview() {
         ]}
       />
       <div className="charts">
-        <Panel title="New accounts by week" note="Students and companies, last 12 weeks">
+        <Panel title="New accounts by week" note="Applicants and companies, last 12 weeks">
           <AreaChart points={byWeek([...students, ...companies].map((u) => u.createdAt))} unit="account" />
         </Panel>
         <Panel title="How far things get">

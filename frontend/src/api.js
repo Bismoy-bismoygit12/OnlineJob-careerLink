@@ -64,6 +64,8 @@ const upload = (path, field, file) => {
 
 export const auth = {
   register: (data) => json("POST", "/auth/register", data),
+  resendCode: (ticket) => json("POST", "/auth/register/resend", { ticket }),
+  verifyCode: (data) => json("POST", "/auth/register/verify", data),
   login: (data) => json("POST", "/auth/login", data),
   adminLogin: (data) => json("POST", "/auth/admin/login", data),
   adminVerify: (data) => json("POST", "/auth/admin/verify", data),

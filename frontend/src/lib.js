@@ -14,7 +14,7 @@ export const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 
 
 export function studentName(profile, email) {
   const { firstName, lastName } = profile?.personalDetails ?? {};
-  return [firstName, lastName].filter(Boolean).join(" ") || email?.split("@")[0] || "Student";
+  return [firstName, lastName].filter(Boolean).join(" ") || email?.split("@")[0] || "Applicant";
 }
 
 // How many of a job's skills the student has

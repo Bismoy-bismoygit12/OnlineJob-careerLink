@@ -15,7 +15,7 @@ export default function Applicants() {
 
   // An application whose student or job is gone has nothing to show
   const valid = applications.filter((a) => a.jobId && a.studentId);
-  if (!valid.length) return <Empty title="No applicants yet">Students who apply to your jobs show up here.</Empty>;
+  if (!valid.length) return <Empty title="No applicants yet">People who apply to your jobs show up here.</Empty>;
   const open = valid.find((a) => a._id === params.get("open"));
 
   return (
@@ -90,10 +90,10 @@ function Applicant({ application, act, onClose }) {
       <h3>Resume</h3>
       {profile.resume.uploaded ? <ResumeLink studentId={profile._id}>Open PDF</ResumeLink>
         : profile.resume.generated ? <pre className="resume">{profile.resume.generated}</pre>
-        : <p className="dim">This student has not added a resume.</p>}
+        : <p className="dim">This applicant has not added a resume.</p>}
       <div className="sheet-foot row">
-        {status !== "Rejected" && <button className="btn danger" onClick={() => decide(company.reject, "Rejected. The student is notified.")}>Reject</button>}
-        {status !== "Approved" && <button className="btn primary" onClick={() => decide(company.approve, "Approved. The student is notified.")}>Approve</button>}
+        {status !== "Rejected" && <button className="btn danger" onClick={() => decide(company.reject, "Rejected. The applicant is notified.")}>Reject</button>}
+        {status !== "Approved" && <button className="btn primary" onClick={() => decide(company.approve, "Approved. The applicant is notified.")}>Approve</button>}
       </div>
     </Sheet>
   );

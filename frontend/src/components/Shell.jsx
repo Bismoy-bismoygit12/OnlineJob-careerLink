@@ -26,7 +26,7 @@ const NAV = {
   admin: [
     { to: "/admin", label: "Overview", icon: ChartBar, hue: "pink" },
     { to: "/admin/companies", label: "Companies", icon: Buildings, hue: "blue", badge: (d) => d.companies.filter((c) => c.isActive && !c.isApproved).length },
-    { to: "/admin/students", label: "Students", icon: Users, hue: "violet" },
+    { to: "/admin/applicants", label: "Applicants", icon: Users, hue: "violet" },
     { to: "/admin/email", label: "Email", icon: EnvelopeSimple, hue: "orange" },
   ],
 };

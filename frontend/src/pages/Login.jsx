@@ -30,7 +30,7 @@ export default function Login() {
       <form className="form" onSubmit={submit}>
         <fieldset className="segments">
           <legend>I am a</legend>
-          <label><input type="radio" name="role" value="student" defaultChecked /><span>Student</span></label>
+          <label><input type="radio" name="role" value="student" defaultChecked /><span>Applicant</span></label>
           <label><input type="radio" name="role" value="company" /><span>Company</span></label>
         </fieldset>
         <label className="field">Gmail address <input name="email" type="email" autoComplete="username" required /></label>

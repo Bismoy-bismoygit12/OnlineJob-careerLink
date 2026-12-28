@@ -115,7 +115,7 @@ const getAllApplications = async (req, res) => {
 
 const viewStudentResume = async (req, res) => {
   const profile = await findStudent(id(req.params.studentId));
-  if (!profile) throw httpError(404, "Student profile not found");
+  if (!profile) throw httpError(404, "Applicant profile not found");
   if (!(await hasAppliedTo(req.user._id, profile._id))) throw httpError(403, "Access denied");
   const { _id, email } = await findUser(profile.userId);
   res.json({ profile: { ...profile, userId: { _id, email } }, resume: profile.resume });

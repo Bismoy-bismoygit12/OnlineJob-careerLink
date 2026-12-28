@@ -27,7 +27,7 @@ const ensureAdmin = async () => {
   }
   // Never promote an ordinary account: whoever registered it may hold a valid token.
   if (found.user.role !== "admin") {
-    throw new Error("ADMIN_EMAIL already belongs to a student or company account");
+    throw new Error("ADMIN_EMAIL already belongs to an applicant or company account");
   }
   if (!(await checkPassword(password, found.hash))) {
     await query("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(password), found.user._id]);

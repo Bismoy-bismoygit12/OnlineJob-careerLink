@@ -14,6 +14,21 @@ module.exports = [
     is_approved TINYINT(1) NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL`
   ),
+  // Sign ups waiting for the code from their email, see controllers/signupController.js
+  table(
+    "signups",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(191) NOT NULL,
+    password VARCHAR(100) NOT NULL,
+    role ENUM('student', 'company') NOT NULL,
+    company_name VARCHAR(255) NOT NULL,
+    code_hash CHAR(64) NOT NULL,
+    code_sent_at DATETIME(3) NOT NULL,
+    emails_sent INT UNSIGNED NOT NULL DEFAULT 1,
+    wrong_codes INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL,
+    KEY signup_email (email)`
+  ),
   // The authenticator app secret. "enabled" turns on once a first code was accepted.
   table(
     "admin_authenticators",

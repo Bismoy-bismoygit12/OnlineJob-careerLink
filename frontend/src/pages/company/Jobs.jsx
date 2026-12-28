@@ -55,7 +55,7 @@ export default function Jobs() {
             })}
           </ul>
         </Panel>
-      ) : <Empty title="No jobs posted">Post one and students can apply right away.</Empty>}
+      ) : <Empty title="No jobs posted">Post one and applicants can apply right away.</Empty>}
 
       {editing && (
         <Sheet title={editing._id ? "Edit job" : "Post a job"} onClose={close}>
