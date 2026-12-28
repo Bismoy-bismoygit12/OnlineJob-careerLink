@@ -4,7 +4,7 @@ const { httpError } = require("./validate");
 // Encrypts provider keys before they go into the database. The key comes from JWT_SECRET,
 // so a copy of the database alone does not reveal them. After JWT_SECRET changes they must be entered again.
 function key() {
-  if (!process.env.JWT_SECRET) throw httpError(400, "Set JWT_SECRET on the server before saving email keys");
+  if (!process.env.JWT_SECRET) throw httpError(400, "Set JWT_SECRET on the server before saving keys");
   return Buffer.from(crypto.hkdfSync("sha256", process.env.JWT_SECRET, "", "careerlink email settings", 32));
 }
 

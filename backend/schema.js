@@ -58,6 +58,15 @@ module.exports = [
     last_used_at DATETIME NULL,
     last_error VARCHAR(500) NOT NULL DEFAULT ''`
   ),
+  // One row. `secrets` is encrypted, see utils/secretBox.js
+  table(
+    "ai_settings",
+    `id TINYINT UNSIGNED PRIMARY KEY,
+    model VARCHAR(100) NOT NULL,
+    secrets TEXT NOT NULL,
+    last_used_at DATETIME NULL,
+    last_error VARCHAR(500) NOT NULL DEFAULT ''`
+  ),
   table(
     "student_profiles",
     `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -99,6 +108,25 @@ module.exports = [
     position VARCHAR(255) NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  // The resume text an applicant or the AI wrote, as JSON. See resume/draft.js
+  table(
+    "student_resumes",
+    `student_id INT UNSIGNED PRIMARY KEY,
+    draft MEDIUMTEXT NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  // Certificates, transcripts, NID and so on. Private until listed in application_documents.
+  table(
+    "student_documents",
+    `id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    student_id INT UNSIGNED NOT NULL,
+    kind VARCHAR(30) NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    file VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL,
     FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
   ),
   table(
@@ -144,6 +172,15 @@ module.exports = [
     UNIQUE KEY one_application (job_id, student_id),
     FOREIGN KEY (job_id) REFERENCES jobs (id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES student_profiles (id) ON DELETE CASCADE`
+  ),
+  // Which documents the applicant shows to the company with this application
+  table(
+    "application_documents",
+    `application_id INT UNSIGNED NOT NULL,
+    document_id INT UNSIGNED NOT NULL,
+    PRIMARY KEY (application_id, document_id),
+    FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
+    FOREIGN KEY (document_id) REFERENCES student_documents (id) ON DELETE CASCADE`
   ),
   table(
     "notifications",

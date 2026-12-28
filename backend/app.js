@@ -11,7 +11,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(express.json());
 
-// Profile images and logos are public. Resumes are only served by /api/resumes.
+// Profile images and logos are public. Resumes and documents are only served by /api/resumes and /api/documents.
 app.get("/uploads/:folder/:name", async (req, res) => {
   const { folder, name } = req.params;
   const type = { jpg: "image/jpeg", png: "image/png" }[/^[\w-]+\.(jpg|png)$/.exec(name)?.[1]];
@@ -26,6 +26,7 @@ app.use("/api/student", require("./routes/studentRoutes"));
 app.use("/api/company", require("./routes/companyRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 app.use("/api/resumes", require("./routes/resumeRoutes"));
+app.use("/api/documents", require("./routes/documentRoutes"));
 app.use("/api", (req, res) => res.status(404).json({ message: "API route not found" }));
 
 // React build.

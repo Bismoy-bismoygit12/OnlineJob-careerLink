@@ -9,14 +9,15 @@ const {
   education,
   skills,
   experience,
-  uploadResume,
-  generateResume,
   browseJobs,
   applyForJob,
+  updateSharedDocuments,
   getAppliedJobs,
   getNotifications,
   markNotificationRead,
 } = require("../controllers/studentController");
+const { uploadResume, getDraft, saveDraft, writeDraft, previewPdf, usePdf } = require("../controllers/resumeController");
+const { getDocuments, checkDocument, addDocument, deleteDocument } = require("../controllers/documentController");
 
 // All routes require authentication and student role
 router.use(authenticate);
@@ -44,12 +45,22 @@ router.delete("/experience/:itemId", experience.remove);
 
 // Resume routes
 router.post("/resume/upload", upload("resume"), uploadResume);
-router.post("/resume/generate", generateResume);
+router.get("/resume", getDraft);
+router.put("/resume", saveDraft);
+router.post("/resume/ai", writeDraft);
+router.get("/resume/pdf", previewPdf);
+router.post("/resume/use", usePdf);
+
+// Documents routes
+router.get("/documents", getDocuments);
+router.post("/documents", upload("document", checkDocument), addDocument);
+router.delete("/documents/:documentId", deleteDocument);
 
 // Jobs routes
 router.get("/jobs", browseJobs);
 router.post("/jobs/:jobId/apply", applyForJob);
 router.get("/jobs/applied", getAppliedJobs);
+router.put("/applications/:applicationId/documents", updateSharedDocuments);
 
 // Notifications routes
 router.get("/notifications", getNotifications);

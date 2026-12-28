@@ -1,4 +1,5 @@
 const { query } = require("../db");
+const { httpError } = require("../utils/validate");
 
 const toEducation = (row) => ({
   _id: String(row.id),
@@ -58,4 +59,11 @@ async function findStudents(column, ids) {
 const findStudent = async (id) => (await findStudents("id", [id]))[0];
 const findStudentByUser = async (userId) => (await findStudents("user_id", [userId]))[0];
 
-module.exports = { findStudents, findStudent, findStudentByUser };
+// The profile of the applicant who is logged in
+async function ownProfile(req) {
+  const profile = await findStudentByUser(req.user._id);
+  if (!profile) throw httpError(404, "Profile not found");
+  return profile;
+}
+
+module.exports = { ownProfile, findStudents, findStudent, findStudentByUser };

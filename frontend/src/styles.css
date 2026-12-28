@@ -233,6 +233,9 @@ button.card:hover { background: var(--control-on); }
 .prose { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 65ch; }
 .resume { margin: 0; padding: 16px; border-radius: 12px; background: rgb(0 0 0 / 0.25); font: 13px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+.share { display: grid; gap: 8px; margin: 22px 0; }
+.editor { display: grid; gap: 16px; }
+
 /* Sheets */
 .sheet { width: min(520px, 100vw - 24px); height: calc(100dvh - 32px); max-height: none; max-width: none; margin: 16px 16px 16px auto; padding: 0; border: 1px solid var(--edge); border-radius: 28px; background: var(--float); color: inherit; animation: slide 0.22s ease; }
 .sheet.small { height: fit-content; width: min(420px, 100vw - 32px); margin: auto; animation: none; }
@@ -290,8 +293,8 @@ button.card:hover { background: var(--control-on); }
   .stats > div + div { border-left: 0; }
   .board { grid-template-columns: 1fr; }
   .column { min-height: 0; }
-  .entries li { flex-wrap: wrap; }
-  .entries li > div { flex: 1 1 60%; }
+  .entries:not(.short) li { flex-wrap: wrap; }
+  .entries:not(.short) li > div { flex: 1 1 60%; }
   .sheet:not(.small) { margin: 12px; height: calc(100dvh - 24px); }
   .gate-window { grid-template-columns: 1fr; }
   .gate-intro, .gate-form { padding: 24px; min-height: 0; }

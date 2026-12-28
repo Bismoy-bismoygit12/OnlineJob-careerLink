@@ -1,17 +1,13 @@
-const { one, query } = require("../db");
+const { one, query, transaction } = require("../db");
 const { DEGREES, JOB_TYPES, SKILLS } = require("../constants");
 const { findApplications } = require("../data/applications");
+const { shareDocuments } = require("../data/documents");
 const { findJobs } = require("../data/jobs");
 const { toNotification } = require("../data/notifications");
-const { findStudentByUser } = require("../data/students");
+const { ownProfile } = require("../data/students");
 const { removeFile } = require("../utils/files");
 const { choice, date, httpError, id, number, text } = require("../utils/validate");
 
-const ownProfile = async (req) => {
-  const profile = await findStudentByUser(req.user._id);
-  if (!profile) throw httpError(404, "Profile not found");
-  return profile;
-};
 
 const getProfile = async (req, res) => res.json(await ownProfile(req));
 
@@ -107,44 +103,6 @@ const experience = profileList({
   },
 });
 
-const uploadResume = async (req, res) => {
-  const profile = await ownProfile(req);
-  const resumeUrl = req.savedFile;
-  await query("UPDATE student_profiles SET resume_uploaded = ? WHERE id = ?", [resumeUrl, profile._id]);
-  await removeFile(profile.resume.uploaded);
-  res.json({ message: "Resume uploaded", resumeUrl });
-};
-
-// A plain text resume from the profile
-const generateResume = async (req, res) => {
-  const profile = await ownProfile(req);
-  const { firstName, lastName, phone, address } = profile.personalDetails;
-  const name = [firstName, lastName].filter(Boolean).join(" ");
-  const section = (title, lines) => (lines.length ? `\n${title}\n${"-".repeat(title.length)}\n${lines.join("\n")}\n` : "");
-
-  const resume =
-    [
-      "RESUME",
-      "===================",
-      `Email: ${req.user.email}`,
-      name && `Name: ${name}`,
-      phone && `Phone: ${phone}`,
-      address && `Address: ${address}`,
-    ]
-      .filter(Boolean)
-      .join("\n") +
-    "\n" +
-    section("EDUCATION", profile.education.map((e) => `${e.degree} - ${e.institute}\nCGPA: ${e.cgpa}, Passing Year: ${e.passingYear}`)) +
-    section(
-      "SKILLS",
-      profile.skills.map((s) => `${s.skill} - ${s.yearsOfExperience} years${s.relatedProjects ? `\n  Projects: ${s.relatedProjects}` : ""}`)
-    ) +
-    section("EXPERIENCE", profile.experience.map((e) => `${e.position} at ${e.companyName}\nRole: ${e.role}\nDuration: ${e.startDate} to ${e.endDate}`));
-
-  await query("UPDATE student_profiles SET resume_generated = ? WHERE id = ?", [resume, profile._id]);
-  res.json({ message: "Resume generated", resume });
-};
-
 const browseJobs = async (req, res) => {
   const { jobType } = req.query;
   if (!jobType) return res.json(await findJobs("j.is_active = 1"));
@@ -156,17 +114,30 @@ const applyForJob = async (req, res) => {
   if (!job) throw httpError(404, "Job not found");
   const profile = await ownProfile(req);
   try {
-    const { insertId } = await query("INSERT INTO applications (job_id, student_id, applied_at) VALUES (?, ?, ?)", [
-      job._id,
-      profile._id,
-      new Date(),
-    ]);
-    const [application] = await findApplications("a.id = ?", [insertId]);
+    const applicationId = await transaction(async (query) => {
+      const { insertId } = await query("INSERT INTO applications (job_id, student_id, applied_at) VALUES (?, ?, ?)", [
+        job._id,
+        profile._id,
+        new Date(),
+      ]);
+      await shareDocuments(query, insertId, profile._id, req.body?.documents);
+      return insertId;
+    });
+    const [application] = await findApplications("a.id = ?", [applicationId]);
     res.json({ message: "Application submitted", application });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") throw httpError(400, "Already applied for this job");
     throw error;
   }
+};
+
+// Replaces the documents the company sees with this application; an empty list stops sharing
+const updateSharedDocuments = async (req, res) => {
+  const profile = await ownProfile(req);
+  const [application] = await findApplications("a.id = ? AND a.student_id = ?", [id(req.params.applicationId), profile._id]);
+  if (!application) throw httpError(404, "Application not found");
+  await transaction((query) => shareDocuments(query, application._id, profile._id, req.body?.documents));
+  res.json({ message: "Shared documents updated" });
 };
 
 const getAppliedJobs = async (req, res) => {
@@ -194,10 +165,9 @@ module.exports = {
   education,
   skills,
   experience,
-  uploadResume,
-  generateResume,
   browseJobs,
   applyForJob,
+  updateSharedDocuments,
   getAppliedJobs,
   getNotifications,
   markNotificationRead,

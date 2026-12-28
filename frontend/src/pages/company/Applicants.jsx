@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { company } from "../../api";
+import { company, fileUrls } from "../../api";
 import Board from "../../components/Board";
-import ResumeLink from "../../components/ResumeLink";
+import FileLink from "../../components/FileLink";
 import { Empty, Orb, Sheet, Skills, Status } from "../../components/ui";
 import { useData } from "../../data";
-import { formatDate, plural, skillMatch, studentName, timeAgo } from "../../lib";
+import { documentName, formatDate, plural, skillMatch, studentName, timeAgo } from "../../lib";
 
 export default function Applicants() {
   const { applications, jobs, act } = useData();
@@ -88,9 +88,17 @@ function Applicant({ application, act, onClose }) {
         <ul className="plain">{profile.experience.map((e) => <li key={e._id}><strong>{e.position} at {e.companyName}</strong><p className="dim">{e.role}, {formatDate(e.startDate)} to {formatDate(e.endDate)}</p></li>)}</ul>
       ) : <p className="dim">None added.</p>}
       <h3>Resume</h3>
-      {profile.resume.uploaded ? <ResumeLink studentId={profile._id}>Open PDF</ResumeLink>
+      {profile.resume.uploaded ? <FileLink load={() => fileUrls.resume(profile._id)}>Open PDF</FileLink>
         : profile.resume.generated ? <pre className="resume">{profile.resume.generated}</pre>
         : <p className="dim">This applicant has not added a resume.</p>}
+      {application.documents.length > 0 && (
+        <>
+          <h3>Documents</h3>
+          <div className="row">
+            {application.documents.map((d) => <FileLink key={d._id} load={() => fileUrls.document(d._id)}>{documentName(d)}</FileLink>)}
+          </div>
+        </>
+      )}
       <div className="sheet-foot row">
         {status !== "Rejected" && <button className="btn danger" onClick={() => decide(company.reject, "Rejected. The applicant is notified.")}>Reject</button>}
         {status !== "Approved" && <button className="btn primary" onClick={() => decide(company.approve, "Approved. The applicant is notified.")}>Approve</button>}

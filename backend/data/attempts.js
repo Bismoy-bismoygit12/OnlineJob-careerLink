@@ -16,6 +16,9 @@ async function addAttempt(name, windowMs) {
   return { hits: row?.hits ?? 1, resetAt: row?.reset_at ?? resetAt };
 }
 
+// Gives one try back
+const undoAttempt = (name) => query("UPDATE attempts SET hits = hits - 1 WHERE name = ? AND hits > 0", [name]);
+
 const clearAttempts = (name) => query("DELETE FROM attempts WHERE name = ?", [name]);
 
 // For express-rate-limit
@@ -29,11 +32,11 @@ class AttemptStore {
     return { totalHits: hits, resetTime: resetAt };
   }
   decrement(key) {
-    return query("UPDATE attempts SET hits = hits - 1 WHERE name = ? AND hits > 0", [this.prefix + key]);
+    return undoAttempt(this.prefix + key);
   }
   resetKey(key) {
     return clearAttempts(this.prefix + key);
   }
 }
 
-module.exports = { addAttempt, clearAttempts, AttemptStore };
+module.exports = { addAttempt, undoAttempt, clearAttempts, AttemptStore };
