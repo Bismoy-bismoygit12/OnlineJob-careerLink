@@ -1,0 +1,43 @@
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const formatDate = (value) => dateFormat.format(new Date(value));
+
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+export function timeAgo(value) {
+  const minutes = Math.round((new Date(value) - Date.now()) / 60000);
+  if (minutes > -60) return relative.format(minutes, "minute");
+  if (minutes > -1440) return relative.format(Math.round(minutes / 60), "hour");
+  if (minutes > -43200) return relative.format(Math.round(minutes / 1440), "day");
+  return formatDate(value);
+}
+
+export const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+export function studentName(profile, email) {
+  const { firstName, lastName } = profile?.personalDetails ?? {};
+  return [firstName, lastName].filter(Boolean).join(" ") || email?.split("@")[0] || "Student";
+}
+
+// How many of a job's skills the student has
+export function skillMatch(job, profile) {
+  const known = new Set((profile?.skills ?? []).map((s) => s.skill));
+  const needed = job?.requiredSkills ?? [];
+  return { needed: needed.map((name) => ({ name, has: known.has(name) })), have: needed.filter((n) => known.has(n)).length };
+}
+
+// Counts dates into the last `weeks` seven-day buckets, oldest first
+export function byWeek(dates, weeks = 12) {
+  const week = 7 * 86400000;
+  const end = new Date();
+  end.setHours(24, 0, 0, 0);
+  const buckets = Array.from({ length: weeks }, (_, i) => ({
+    label: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(end - (weeks - i) * week),
+    value: 0,
+  }));
+  for (const date of dates) {
+    const index = weeks - 1 - Math.floor((end - new Date(date)) / week);
+    if (index >= 0 && index < weeks) buckets[index].value++;
+  }
+  return buckets;
+}
+
+export const byStatus = (applications, status) => applications.filter((a) => a.status === status);

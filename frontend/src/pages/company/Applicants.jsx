@@ -1,0 +1,100 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+import { company } from "../../api";
+import Board from "../../components/Board";
+import ResumeLink from "../../components/ResumeLink";
+import { Empty, Orb, Sheet, Skills, Status } from "../../components/ui";
+import { useData } from "../../data";
+import { formatDate, plural, skillMatch, studentName, timeAgo } from "../../lib";
+
+export default function Applicants() {
+  const { applications, jobs, act } = useData();
+  const [params, setParams] = useSearchParams();
+  const [jobId, setJobId] = useState("");
+  const setOpen = (id) => setParams(id ? { open: id } : {}, { replace: true });
+
+  // An application whose student or job is gone has nothing to show
+  const valid = applications.filter((a) => a.jobId && a.studentId);
+  if (!valid.length) return <Empty title="No applicants yet">Students who apply to your jobs show up here.</Empty>;
+  const open = valid.find((a) => a._id === params.get("open"));
+
+  return (
+    <>
+      <div className="tools">
+        <label className="inline">
+          Job
+          <select value={jobId} onChange={(e) => setJobId(e.target.value)}>
+            <option value="">All jobs</option>
+            {jobs.map((j) => <option key={j._id} value={j._id}>{j.title}</option>)}
+          </select>
+        </label>
+      </div>
+      <Board
+        applications={valid.filter((a) => !jobId || a.jobId._id === jobId)}
+        emptyText={{ Pending: "No one is waiting.", Approved: "No one approved yet.", Rejected: "No one rejected." }}
+        renderCard={(a) => {
+          const { have, needed } = skillMatch(a.jobId, a.studentId);
+          const name = studentName(a.studentId, a.studentId.userId?.email);
+          return (
+            <button key={a._id} type="button" className="card" onClick={() => setOpen(a._id)}>
+              <span className="card-head">
+                <Orb name={name} image={a.studentId.personalDetails.profileImage} />
+                <span className="card-title"><strong>{name}</strong><small>{a.jobId.title}</small></span>
+              </span>
+              <span className="match" aria-hidden="true">{needed.map((n) => <i key={n.name} className={n.has ? "has" : ""} />)}</span>
+              <span className="card-foot"><small>{have} of {plural(needed.length, "skill")}</small><small>{timeAgo(a.appliedAt)}</small></span>
+            </button>
+          );
+        }}
+      />
+      {open && <Applicant application={open} act={act} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+function Applicant({ application, act, onClose }) {
+  const { studentId: profile, jobId: job, status } = application;
+  const { phone, address, profileImage } = profile.personalDetails;
+  const email = profile.userId?.email;
+  const name = studentName(profile, email);
+  const decide = (call, done) => act(() => call(application._id), done);
+  return (
+    <Sheet title={name} onClose={onClose}>
+      <div className="who">
+        <Orb name={name} image={profileImage} size={56} />
+        <div>
+          <strong>{job.title}</strong>
+          <p className="dim">Applied {timeAgo(application.appliedAt)}</p>
+        </div>
+        <Status value={status} />
+      </div>
+      <dl className="facts">
+        {email && <div><dt>Email</dt><dd><a href={`mailto:${email}`}>{email}</a></dd></div>}
+        {phone && <div><dt>Phone</dt><dd><a href={`tel:${phone}`}>{phone}</a></dd></div>}
+        {address && <div><dt>Address</dt><dd>{address}</dd></div>}
+      </dl>
+      <h3>Skills for this job</h3>
+      <Skills items={skillMatch(job, profile).needed} />
+      <h3>All skills</h3>
+      {profile.skills.length ? (
+        <ul className="plain">{profile.skills.map((s) => <li key={s._id}><strong>{s.skill}</strong>, {plural(s.yearsOfExperience, "year")}{s.relatedProjects && <p className="dim">{s.relatedProjects}</p>}</li>)}</ul>
+      ) : <p className="dim">None added.</p>}
+      <h3>Education</h3>
+      {profile.education.length ? (
+        <ul className="plain">{profile.education.map((e) => <li key={e._id}><strong>{e.institute}</strong><p className="dim">{e.degree}, CGPA {e.cgpa}, {e.passingYear}</p></li>)}</ul>
+      ) : <p className="dim">None added.</p>}
+      <h3>Work experience</h3>
+      {profile.experience.length ? (
+        <ul className="plain">{profile.experience.map((e) => <li key={e._id}><strong>{e.position} at {e.companyName}</strong><p className="dim">{e.role}, {formatDate(e.startDate)} to {formatDate(e.endDate)}</p></li>)}</ul>
+      ) : <p className="dim">None added.</p>}
+      <h3>Resume</h3>
+      {profile.resume.uploaded ? <ResumeLink studentId={profile._id}>Open PDF</ResumeLink>
+        : profile.resume.generated ? <pre className="resume">{profile.resume.generated}</pre>
+        : <p className="dim">This student has not added a resume.</p>}
+      <div className="sheet-foot row">
+        {status !== "Rejected" && <button className="btn danger" onClick={() => decide(company.reject, "Rejected. The student is notified.")}>Reject</button>}
+        {status !== "Approved" && <button className="btn primary" onClick={() => decide(company.approve, "Approved. The student is notified.")}>Approve</button>}
+      </div>
+    </Sheet>
+  );
+}

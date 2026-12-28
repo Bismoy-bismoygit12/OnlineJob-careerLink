@@ -229,7 +229,7 @@ const getAllApplications = async (req, res) => {
     const applications = await Application.find({ jobId: { $in: jobIds } })
       .populate({
         path: "jobId",
-        select: "title",
+        select: "title requiredSkills jobType",
       })
       .populate({
         path: "studentId",

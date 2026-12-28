@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { auth } from "../api";
 import { homeFor, useAuth } from "../auth";
+import AuthFrame from "../components/AuthFrame";
 
 export default function Login({ admin = false }) {
   const { user, signIn } = useAuth();
@@ -25,22 +26,21 @@ export default function Login({ admin = false }) {
   }
 
   return (
-    <main>
-      <h1>{admin ? "Admin log in" : "Log in"}</h1>
-      <form onSubmit={submit}>
+    <AuthFrame title={admin ? "Admin log in" : "Log in"}>
+      <form className="form" onSubmit={submit}>
         {!admin && (
-          <fieldset>
+          <fieldset className="segments">
             <legend>I am a</legend>
-            <label><input type="radio" name="role" value="student" defaultChecked /> Student</label>
-            <label><input type="radio" name="role" value="company" /> Company</label>
+            <label><input type="radio" name="role" value="student" defaultChecked /><span>Student</span></label>
+            <label><input type="radio" name="role" value="company" /><span>Company</span></label>
           </fieldset>
         )}
-        <label>Gmail address <input name="email" type="email" autoComplete="username" required /></label>
-        <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
-        {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>Log in</button>
+        <label className="field">Gmail address <input name="email" type="email" autoComplete="username" required /></label>
+        <label className="field">Password <input name="password" type="password" autoComplete="current-password" required /></label>
+        {error && <p role="alert" className="bad-text">{error}</p>}
+        <button className="btn primary wide" disabled={busy}>Log in</button>
       </form>
       {!admin && <p>New here? <Link to="/register">Create an account</Link></p>}
-    </main>
+    </AuthFrame>
   );
 }
