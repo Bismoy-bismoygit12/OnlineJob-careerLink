@@ -120,3 +120,48 @@ export function FeedPanel({ title, to, icon: Icon, tabs, empty }) {
 export const SideHead = ({ title, to, icon: Icon }) => (
   <header className="side-head"><Icon weight="duotone" aria-hidden="true" /><h2>{title}</h2><Link to={to}>View all</Link></header>
 );
+
+// Parts of one whole as a ring. parts: [{ label, value, mark }], mark being a status
+export function RingPanel({ title, parts, center }) {
+  const whole = parts.reduce((sum, p) => sum + p.value, 0);
+  let start = 0;
+  return (
+    <section className="panel">
+      <h3>{title}</h3>
+      <div className="ring">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="21" cy="21" r="16" className="ring-track" />
+          {parts.filter((p) => p.value).map(({ label, value, mark }) => {
+            const share = (value / whole) * 100;
+            const offset = -start;
+            start += share;
+            // A sliver is left open between two parts
+            return <circle key={label} cx="21" cy="21" r="16" pathLength="100" className={`ring-part ${mark}`} strokeDasharray={`${share < 100 ? Math.max(0.5, share - 1.5) : 100} 100`} strokeDashoffset={offset} />;
+          })}
+        </svg>
+        <p><strong>{center[0]}</strong><small>{center[1]}</small></p>
+      </div>
+      <ul className="legend">
+        {parts.map(({ label, value, mark }) => <li key={label}><i className={`mark ${mark}`} />{label}<strong>{value}</strong></li>)}
+      </ul>
+    </section>
+  );
+}
+
+// items: [{ label, value }], each compared with `whole`
+export function RowsPanel({ title, items, whole, note }) {
+  return (
+    <section className="panel">
+      <h3>{title}</h3>
+      <ul className="rows">
+        {items.map(({ label, value }) => (
+          <li key={label}>
+            <span>{label}</span><strong>{value}</strong>
+            <span className="progress-bar" aria-hidden="true"><i style={{ width: `${whole ? (value / whole) * 100 : 0}%` }} /></span>
+          </li>
+        ))}
+      </ul>
+      <p className="dim">{note}</p>
+    </section>
+  );
+}

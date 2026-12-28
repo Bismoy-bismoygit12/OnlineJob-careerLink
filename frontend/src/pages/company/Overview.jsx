@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import { Briefcase, CalendarCheck, Code, Kanban, Plus, UsersThree } from "@phosphor-icons/react";
-import { FeedPanel, OverviewCard, ProgressCard, SideHead, Tile } from "../../components/Dashboard";
+import { FeedPanel, OverviewCard, ProgressCard, RingPanel, RowsPanel, SideHead, Tile } from "../../components/Dashboard";
 import { Empty, Orb } from "../../components/ui";
 import { useData } from "../../data";
-import { byStatus, formatDay, formatTime, plural, studentName, timeAgo, upcomingInterviews } from "../../lib";
+import { byStatus, formatDay, formatTime, plural, skillMatch, studentName, timeAgo, upcomingInterviews } from "../../lib";
 
 const ICONS = [Code, Briefcase, UsersThree];
 const nameOf = (a) => studentName(a.studentId, a.studentId?.userId?.email);
@@ -33,6 +33,20 @@ export default function Overview() {
     })
     .sort((a, b) => b.waiting - a.waiting || b.total - a.total)
     .slice(0, 3);
+
+  // An applicant to two jobs counts for each, as everywhere on this page
+  const answered = applications.length - count("Pending");
+  const fit = { all: 0, half: 0, less: 0 };
+  for (const a of applications) {
+    const needed = a.jobId.requiredSkills.length;
+    const share = needed ? skillMatch(a.jobId, a.studentId).have / needed : 1;
+    fit[share === 1 ? "all" : share >= 0.5 ? "half" : "less"]++;
+  }
+  // Here one person counts once, however many jobs they applied to
+  const people = [...new Map(applications.map((a) => [a.studentId._id, a.studentId])).values()];
+  const skills = new Map();
+  for (const person of people) for (const { skill } of person.skills ?? []) skills.set(skill, (skills.get(skill) ?? 0) + 1);
+  const common = [...skills].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 5);
 
   const feed = applications.map((a) => ({
     id: a._id, to: linkTo(a), waiting: a.status === "Pending",
@@ -68,6 +82,22 @@ export default function Overview() {
               />
             ))}
           </div>
+        </section>
+        <section>
+          <h2 className="dash-title close">Analytics <span className="dim">all applicants so far</span></h2>
+          {applications.length ? (
+            <div className="analytics">
+              <RingPanel
+                title="Your answers" center={[`${Math.round((answered / applications.length) * 100)}%`, "answered"]}
+                parts={[["Approved", "approved"], ["Waiting", "pending"], ["Rejected", "rejected"]].map(([label, mark]) => ({ label, mark, value: count(label === "Waiting" ? "Pending" : label) }))}
+              />
+              <RowsPanel
+                title="Skill match" whole={applications.length} note="Compared with the skills each job asks for"
+                items={[{ label: "All skills", value: fit.all }, { label: "Half or more", value: fit.half }, { label: "Less than half", value: fit.less }]}
+              />
+              <RowsPanel title="Most common skills" whole={people.length} items={common} note={common.length ? `Out of ${people.length === 1 ? "1 person" : `${people.length} people`}` : "No applicant has added skills yet."} />
+            </div>
+          ) : <p className="dim">Charts show here after the first applicant.</p>}
         </section>
       </div>
       <aside className="dash-side">
