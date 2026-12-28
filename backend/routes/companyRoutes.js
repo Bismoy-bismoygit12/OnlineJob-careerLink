@@ -24,7 +24,7 @@ router.use(authorize("company"));
 // Profile routes
 router.get("/profile", getProfile);
 router.put("/profile", updateProfile);
-router.post("/profile/logo", upload.single("logo"), uploadLogo);
+router.post("/profile/logo", upload("logo"), uploadLogo);
 
 // Job routes
 router.post("/jobs", createJob);

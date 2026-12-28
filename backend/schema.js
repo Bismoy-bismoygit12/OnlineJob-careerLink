@@ -38,6 +38,12 @@ module.exports = [
     last_step BIGINT UNSIGNED NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE`
   ),
+  table(
+    "attempts",
+    `name VARCHAR(191) PRIMARY KEY,
+    hits INT UNSIGNED NOT NULL,
+    reset_at DATETIME(3) NOT NULL`
+  ),
   // `secrets` is encrypted, see utils/secretBox.js
   table(
     "email_providers",

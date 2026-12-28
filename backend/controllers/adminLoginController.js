@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const { Secret, TOTP } = require("otpauth");
 const QRCode = require("qrcode");
 const { one, query } = require("../db");
+const { addAttempt, clearAttempts } = require("../data/attempts");
 const { checkPassword, findLogin, findUser } = require("../data/users");
 const { JWT_SECRET } = require("../middleware/auth");
 const { httpError, id, text } = require("../utils/validate");
@@ -13,9 +14,6 @@ const LOCK_MS = 15 * 60 * 1000;
 
 const totp = (email, secret) =>
   new TOTP({ issuer: "CareerLink Admin", label: email, secret: Secret.fromBase32(secret), period: PERIOD, digits: 6 });
-
-// Wrong codes in a row, across all addresses. Kept in memory: a restart clears it.
-const wrong = { count: 0, until: 0 };
 
 // Step 1: email and password. The answer holds a ticket that is only good for step 2,
 // and on the first login the QR code for the authenticator app.
@@ -52,11 +50,13 @@ const finishLogin = async (req, res) => {
   const user = await findUser(id(ticket.adminTicket));
   if (user?.role !== "admin" || !user.isActive) throw httpError(401, "Invalid credentials");
 
-  if (wrong.until > Date.now()) throw httpError(429, "Too many wrong codes. Try again in 15 minutes.");
-
   const code = text(body.code, "Code", { max: 10 }).replace(/\s/g, "");
   const row = await one("SELECT * FROM admin_authenticators WHERE user_id = ?", [user._id]);
   if (!row) throw httpError(401, "This login took too long. Enter your password again.");
+
+  // Counted before checking, so guesses sent at the same moment all count. A right code clears it.
+  const attempts = `admin-code:${user._id}`;
+  if ((await addAttempt(attempts, LOCK_MS)).hits > MAX_WRONG) throw httpError(429, "Too many wrong codes. Try again in 15 minutes.");
 
   // One step either way allows for a phone clock that is slightly off.
   const delta = /^\d{6}$/.test(code) ? totp(user.email, row.secret).validate({ token: code, window: 1 }) : null;
@@ -67,12 +67,8 @@ const finishLogin = async (req, res) => {
     (await query("UPDATE admin_authenticators SET enabled = 1, last_step = ? WHERE user_id = ? AND last_step < ?", [step, user._id, step]))
       .affectedRows === 1;
 
-  if (!accepted) {
-    wrong.count += 1;
-    if (wrong.count >= MAX_WRONG) Object.assign(wrong, { count: 0, until: Date.now() + LOCK_MS });
-    throw httpError(400, "That code is not right. Wait for a new one and try again.");
-  }
-  wrong.count = 0;
+  if (!accepted) throw httpError(400, "That code is not right. Wait for a new one and try again.");
+  await clearAttempts(attempts);
 
   res.json({
     message: "Admin login successful",

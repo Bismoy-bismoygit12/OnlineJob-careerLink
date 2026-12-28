@@ -3,7 +3,7 @@ const { allCompanies } = require("../data/companies");
 const { notify } = require("../data/notifications");
 const { findStudents, findStudentByUser } = require("../data/students");
 const { findUser, toUser } = require("../data/users");
-const { removeFile } = require("../utils/upload");
+const { removeFile } = require("../utils/files");
 const { httpError, id } = require("../utils/validate");
 
 const usersWithProfiles = async (role, loadProfiles) => {
@@ -59,7 +59,7 @@ const deleteUser = async (req, res) => {
     files = [(await one("SELECT logo FROM company_profiles WHERE user_id = ?", [user._id]))?.logo];
   }
   await query("DELETE FROM users WHERE id = ?", [user._id]);
-  files.forEach(removeFile);
+  await Promise.all(files.map(removeFile));
   res.json({ message: "User deleted successfully" });
 };
 

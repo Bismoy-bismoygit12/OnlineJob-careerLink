@@ -1,86 +1,34 @@
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
+const { httpError } = require("./validate");
+const { saveFile } = require("./files");
 
-// Create uploads directory if it doesn't exist
-// Railway names the folder of an attached volume. Without one, its disk is emptied on every deploy.
-const { UPLOADS_DIR, RAILWAY_VOLUME_MOUNT_PATH, RAILWAY_ENVIRONMENT_NAME } = process.env;
-const uploadsDir = path.resolve(
-  UPLOADS_DIR || (RAILWAY_VOLUME_MOUNT_PATH ? path.join(RAILWAY_VOLUME_MOUNT_PATH, "uploads") : path.join(__dirname, "../uploads"))
-);
-if (RAILWAY_ENVIRONMENT_NAME && !RAILWAY_VOLUME_MOUNT_PATH) {
-  console.warn("No volume is attached: photos and resumes will be lost on the next deploy");
-}
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-// Storage configuration
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    let uploadPath = uploadsDir;
-    
-    if (file.fieldname === "profileImage") {
-      uploadPath = path.join(uploadsDir, "profiles");
-    } else if (file.fieldname === "logo") {
-      uploadPath = path.join(uploadsDir, "logos");
-    } else if (file.fieldname === "resume") {
-      uploadPath = path.join(uploadsDir, "resumes");
-    }
-    
-    if (!fs.existsSync(uploadPath)) {
-      fs.mkdirSync(uploadPath, { recursive: true });
-    }
-    
-    cb(null, uploadPath);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, file.fieldname + "-" + uniqueSuffix + extensions[file.mimetype]);
-  },
-});
+// Netlify refuses files over 4.5 MB. frontend/src/api.js checks the same size before sending.
+const MAX_MB = 4;
 
 // The extension comes from the checked type, never from the uploaded name.
-const extensions = {
-  "image/jpeg": ".jpg",
-  "image/jpg": ".jpg",
-  "image/png": ".png",
-  "application/pdf": ".pdf",
+const image = { "image/jpeg": ".jpg", "image/png": ".png" };
+const kinds = {
+  profileImage: { folder: "profiles", types: image },
+  logo: { folder: "logos", types: image },
+  resume: { folder: "resumes", types: { "application/pdf": ".pdf" } },
 };
 
-// Turns a stored "/uploads/..." value into its path on disk
-const filePath = (stored) => path.join(uploadsDir, stored.replace(/^\/uploads\//, ""));
+// Reads one file from the form and saves it. The handler finds its address in req.savedFile.
+const upload = (field) => {
+  const { folder, types } = kinds[field];
+  const read = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_MB * 1024 * 1024 },
+    fileFilter: (req, file, done) =>
+      types[file.mimetype] ? done(null, true) : done(httpError(400, `Invalid file type. Allowed types: ${Object.keys(types).join(", ")}`)),
+  }).single(field);
 
-const removeFile = (stored) => {
-  if (stored) fs.rmSync(filePath(stored), { force: true });
-};
-
-// File filter
-const fileFilter = (req, file, cb) => {
-  const allowedMimes = {
-    "profileImage": ["image/jpeg", "image/jpg", "image/png"],
-    "logo": ["image/jpeg", "image/jpg", "image/png"],
-    "resume": ["application/pdf"],
+  const save = async (req, res, next) => {
+    if (!req.file) throw httpError(400, "No file uploaded");
+    req.savedFile = await saveFile(folder, types[req.file.mimetype], req.file.buffer);
+    next();
   };
-
-  const allowedTypes = allowedMimes[file.fieldname] || [];
-  
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    const error = new Error(`Invalid file type. Allowed types: ${allowedTypes.join(", ")}`);
-    error.status = 400;
-    cb(error, false);
-  }
+  return [read, save];
 };
 
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
-  },
-  fileFilter: fileFilter,
-});
-
-module.exports = { upload, uploadsDir, filePath, removeFile };
-
+module.exports = { upload, MAX_MB };

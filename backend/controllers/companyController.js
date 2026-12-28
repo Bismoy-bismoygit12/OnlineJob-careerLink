@@ -6,7 +6,7 @@ const { findJobs } = require("../data/jobs");
 const { notify } = require("../data/notifications");
 const { findStudent, findStudents } = require("../data/students");
 const { findUser } = require("../data/users");
-const { removeFile } = require("../utils/upload");
+const { removeFile } = require("../utils/files");
 const { choice, choices, httpError, id, number, text } = require("../utils/validate");
 
 const ownCompany = async (req) => {
@@ -36,11 +36,10 @@ const updateProfile = async (req, res) => {
 };
 
 const uploadLogo = async (req, res) => {
-  if (!req.file) throw httpError(400, "No file uploaded");
   const company = await ownCompany(req);
-  const logo = `/uploads/logos/${req.file.filename}`;
+  const logo = req.savedFile;
   await query("UPDATE company_profiles SET logo = ? WHERE id = ?", [logo, company._id]);
-  removeFile(company.logo);
+  await removeFile(company.logo);
   res.json({ message: "Logo uploaded", logoUrl: logo });
 };
 

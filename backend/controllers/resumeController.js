@@ -1,6 +1,6 @@
 const { hasAppliedTo } = require("../data/companies");
 const { findStudent } = require("../data/students");
-const { filePath } = require("../utils/upload");
+const { sendFile } = require("../utils/files");
 const { httpError, id } = require("../utils/validate");
 
 // A resume is visible to its owner, to companies the student applied to, and to admins.
@@ -15,10 +15,7 @@ const downloadResume = async (req, res) => {
     (role === "company" && (await hasAppliedTo(_id, profile._id)));
   if (!allowed) throw httpError(403, "Access denied");
 
-  res.type("application/pdf").set("Cache-Control", "private, no-store");
-  res.sendFile(filePath(profile.resume.uploaded), (error) => {
-    if (error && !res.headersSent) res.status(404).json({ message: "Resume not found" });
-  });
+  await sendFile(res, profile.resume.uploaded, { type: "application/pdf", cache: "private, no-store" });
 };
 
 module.exports = { downloadResume };
