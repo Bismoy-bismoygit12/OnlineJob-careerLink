@@ -1,6 +1,6 @@
 import { Link } from "react-router";
-import "@fontsource-variable/figtree";
 import "./home.css";
+import { LogoMark, LogoName } from "../components/Logo";
 import Journey from "./Journey";
 import TryIt from "./TryIt";
 import woman from "./woman.svg";
@@ -30,7 +30,7 @@ export default function Home() {
       <div className="lead">
         <div className="wrap">
           <header>
-            <Link className="logo" to="/"><Mark /><Name /></Link>
+            <Link className="logo" to="/"><LogoMark /><LogoName /></Link>
             <Link className="login" to="/login">Log in</Link>
             <Link className="action" to="/register">Sign up</Link>
           </header>
@@ -78,22 +78,13 @@ export default function Home() {
       </section>
       <footer>
         <div className="wrap">
-          <span className="logo"><Name /></span>
+          <span className="logo"><LogoName /></span>
           <p>A job site for applicants and companies</p>
         </div>
       </footer>
     </div>
   );
 }
-
-const Name = () => <span>Career<b>Link</b></span>;
-
-const Mark = () => (
-  <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
-    <rect width="32" height="32" rx="9" fill="#1549d2" />
-    <path d="M12 10h-1a6 6 0 0 0 0 12h1m8-12h1a6 6 0 0 1 0 12h-1m-8-6h8" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-  </svg>
-);
 
 function Reasons() {
   return (

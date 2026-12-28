@@ -19,8 +19,8 @@ export function AreaChart({ points, unit }) {
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="area-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--pink)" stopOpacity=".5" />
-              <stop offset="1" stopColor="var(--pink)" stopOpacity=".04" />
+              <stop offset="0" stopColor="var(--accent)" stopOpacity=".28" />
+              <stop offset="1" stopColor="var(--accent)" stopOpacity=".04" />
             </linearGradient>
           </defs>
           {[0, 50, 100].map((v) => <line key={v} x1="0" x2="100" y1={v} y2={v} className="grid" />)}
@@ -53,7 +53,7 @@ export function SplitBars({ items, caption }) {
           <li key={label}>
             <strong>{bright} of {total}</strong>
             <div className="bar-space">
-              <div className="bar" style={{ height: `${Math.max(3, (total / top) * 100)}%` }}>
+              <div className="bar-total" style={{ height: `${Math.max(3, (total / top) * 100)}%` }}>
                 <div style={{ height: total ? `${(bright / total) * 100}%` : 0 }} />
               </div>
             </div>
