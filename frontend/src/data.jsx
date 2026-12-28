@@ -36,17 +36,18 @@ export function DataProvider({ role, children }) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Runs a change, then refreshes. Resolves to true when the change went through.
+  // Runs a change, then refreshes. `done` is the message, or makes it from the answer. Resolves to true when the change went through.
   const act = useCallback(
     async (change, done, { reloadOnError = false } = {}) => {
+      let answer;
       try {
-        await change();
+        answer = await change();
       } catch (e) {
         setToast({ text: e.message, bad: true });
         if (reloadOnError) await load();
         return false;
       }
-      if (done) setToast({ text: done });
+      if (done) setToast({ text: typeof done === "function" ? done(answer) : done });
       await load();
       return true;
     },

@@ -6,7 +6,7 @@ import FileLink from "../../components/FileLink";
 import Interview from "../../components/Interview";
 import { ConfirmButton, Empty, Orb, Sheet, Skills, Status } from "../../components/ui";
 import { useData } from "../../data";
-import { documentName, formatDate, formatDateTime, plural, skillMatch, studentName, timeAgo } from "../../lib";
+import { documentName, formatDate, formatDateTime, interviewDone, plural, skillMatch, studentName, timeAgo } from "../../lib";
 import InterviewSheet from "./InterviewSheet";
 
 export default function Applicants() {
@@ -90,7 +90,7 @@ function Applicant({ application, act, onClose }) {
             {interview && (
               <ConfirmButton
                 label="Cancel interview" title="Cancel this interview?" text={`${name} is notified. You can set a new date later.`}
-                onConfirm={() => decide(company.cancelInterview, "Interview cancelled. The applicant is notified.")}
+                onConfirm={() => decide(company.cancelInterview, interviewDone("Interview cancelled"))}
               />
             )}
           </div>

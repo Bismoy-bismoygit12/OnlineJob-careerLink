@@ -22,6 +22,12 @@ export function timeAgo(value) {
 // "NID", or "Certificate: Web design course" when it was given a name of its own
 export const documentName = ({ kind, title }) => (title === kind ? kind : `${kind}: ${title}`);
 
+// After a change to an interview. `emailed` is null when nothing changed.
+export const interviewDone = (what) => ({ emailed }) =>
+  emailed === null ? "Nothing changed"
+    : emailed ? `${what}. The applicant gets an email.`
+    : `${what}. The email did not go out, but the applicant sees it on CareerLink.`;
+
 export const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 export function studentName(profile, email) {

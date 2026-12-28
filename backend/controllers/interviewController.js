@@ -5,6 +5,7 @@ const { findApplications } = require("../data/applications");
 const { toInterview } = require("../data/interviews");
 const { notify } = require("../data/notifications");
 const { findStudent } = require("../data/students");
+const { emailApplicant, emailCancelled } = require("../email/interviews");
 const { choice, httpError, id, text } = require("../utils/validate");
 const { joinRoom, videoReady } = require("../video");
 
@@ -61,16 +62,34 @@ const saveInterview = async (req, res) => {
     address: kind === "In person" ? text(body.address, "Address") : "",
     note: text(body.note, "Note", { optional: true, max: 1000 }),
   };
+  const before = application.interview;
+  if (
+    before && before.startsAt.getTime() === values.starts_at.getTime() &&
+    ["kind", "minutes", "address", "note"].every((name) => before[name] === values[name])
+  ) return res.json({ message: "Nothing changed", emailed: null });
+
   const { userId } = await findStudent(application.studentId);
+  const when = describe(values, body.timeZone);
   const word = application.interview ? "changed" : "set";
   await transaction(async (query) => {
     await query("INSERT INTO interviews SET ? ON DUPLICATE KEY UPDATE ?", [
       { ...values, application_id: application._id, room: crypto.randomUUID(), created_at: new Date() },
       values,
     ]);
-    await tell(query, userId, "interview_set", `Interview ${word} for ${application.jobId.title}: ${describe(values, body.timeZone)}`);
+    await tell(query, userId, "interview_set", `Interview ${word} for ${application.jobId.title}: ${when}`);
   });
-  res.json({ message: `Interview ${word}` });
+  const { title, companyId: company } = application.jobId;
+  const emailed = await emailApplicant(application.studentId, `Interview ${word}: ${title}`, [
+    before
+      ? `${company.companyName} changed your interview for ${title}. These are the new details.`
+      : `${company.companyName} would like to interview you for ${title}.`,
+    `When: ${when}\nLength: ${values.minutes} minutes`,
+    values.note && `Note from the company:\n${values.note}`,
+    kind === "Online"
+      ? "To join, log in to CareerLink and open Applications. The Join button shows 15 minutes before the interview."
+      : "You can also see this on CareerLink under Applications.",
+  ]);
+  res.json({ message: `Interview ${word}`, emailed });
 };
 
 const cancelInterview = async (req, res) => {
@@ -81,7 +100,8 @@ const cancelInterview = async (req, res) => {
     await query("DELETE FROM interviews WHERE application_id = ?", [application._id]);
     await tell(query, userId, "interview_cancelled", `Your interview for ${application.jobId.title} was cancelled`);
   });
-  res.json({ message: "Interview cancelled" });
+  const emailed = await emailCancelled(application, "If the company sets a new date, you get another email.");
+  res.json({ message: "Interview cancelled", emailed });
 };
 
 // Only the applicant and the company of this application find it

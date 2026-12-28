@@ -3,7 +3,7 @@ import { company } from "../../api";
 import { Form, Segments, Sheet } from "../../components/ui";
 import { INTERVIEW_KINDS, INTERVIEW_MINUTES } from "../../constants";
 import { useData } from "../../data";
-import { inputDateTime } from "../../lib";
+import { inputDateTime, interviewDone } from "../../lib";
 
 export default function InterviewSheet({ application, name, onClose }) {
   const { video, act } = useData();
@@ -19,7 +19,7 @@ export default function InterviewSheet({ application, name, onClose }) {
       startsAt: new Date(startsAt).toISOString(),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
-    if (await act(() => company.saveInterview(application._id, data), "Interview saved. The applicant is notified.")) onClose();
+    if (await act(() => company.saveInterview(application._id, data), interviewDone("Interview saved"))) onClose();
   }
 
   return (

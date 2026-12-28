@@ -104,7 +104,7 @@ On the Resume page an applicant can upload a PDF, or have one made. They write t
 
 ## Interviews
 
-After approving an applicant, a company can set an interview: date, time, length and a note, either online or in person at an address. The applicant gets a notification and sees it under Applications. Rejecting the applicant removes the interview.
+After approving an applicant, a company can set an interview: date, time, length and a note, either online or in person at an address. The applicant gets a notification and an email, also when it is changed or cancelled, and sees it under Applications. If the email fails, the interview is saved anyway and the company is told. Rejecting the applicant removes the interview.
 
 - Online interviews are video calls on the site itself, run by [LiveKit](https://livekit.io). In the admin panel under Video, enter the server URL, API key and API secret of a LiveKit Cloud project, then press Test. Without them only in-person interviews can be set.
 - The Join button shows from 15 minutes before the interview until an hour after its planned end. Only that company and that applicant can join.
