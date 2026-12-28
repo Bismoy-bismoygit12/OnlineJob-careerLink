@@ -78,28 +78,31 @@ function Frame({ role }) {
   return (
     <>
       <Bar role={role} items={items} />
-      <main className="page" key={pathname}>
-        <header className={current === items[0] ? "page-head home-head" : "page-head"}>
-          <h1>{current?.label}</h1>
-          <NextUp role={role} />
-        </header>
-        {data.ready ? (
-          <Outlet />
-        ) : data.error ? (
-          <div className="empty">
-            <h2>This page did not load</h2>
-            <p className="dim">{data.error}</p>
-            <button className="btn" onClick={data.load}>Try again</button>
-          </div>
-        ) : (
-          <p className="dim loading">Loading</p>
-        )}
-      </main>
+      <div className="desk">
+        <Rail items={items} />
+        <main className="page" key={pathname}>
+          <header className={current === items[0] ? "page-head home-head" : "page-head"}>
+            <h1>{current?.label}</h1>
+            <NextUp role={role} />
+          </header>
+          {data.ready ? (
+            <Outlet />
+          ) : data.error ? (
+            <div className="empty">
+              <h2>This page did not load</h2>
+              <p className="dim">{data.error}</p>
+              <button className="btn" onClick={data.load}>Try again</button>
+            </div>
+          ) : (
+            <p className="dim loading">Loading</p>
+          )}
+        </main>
+      </div>
+      <Dock items={items} />
     </>
   );
 }
 
-// On phones the tabs move to the bottom of the screen, see styles.css
 function Bar({ role, items }) {
   const { user, signOut } = useAuth();
   const { profile } = useData();
@@ -108,24 +111,47 @@ function Bar({ role, items }) {
   const orb = <Orb name={name ?? user.email} image={image} size={42} />;
   return (
     <header className="bar">
-      <div className="bar-row">
-        <Link className="logo" to={items[0].to}><LogoMark /><LogoName /></Link>
-        <nav className="tabs" aria-label="Main">
-          {items.map(({ to, label, icon: Icon, count }) => (
-            <NavLink key={to} to={to} end={to === items[0].to}>
-              <Icon weight="fill" aria-hidden="true" />
-              {label}
-              {count > 0 && <span className="count" aria-label={`${count} new`}>{count}</span>}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="bar-actions">
-          <ThemeButton />
-          <button type="button" className="round" onClick={signOut} aria-label="Log out" title="Log out"><SignOut weight="bold" /></button>
-          {role === "admin" ? orb : <Link to={role === "company" ? "/company/profile" : "/profile"} aria-label="Your profile">{orb}</Link>}
-        </div>
+      <Link className="logo" to={items[0].to}><LogoMark /><LogoName /></Link>
+      <div className="bar-actions">
+        <ThemeButton />
+        <button type="button" className="round only-small" onClick={signOut} aria-label="Log out"><SignOut weight="bold" /></button>
+        {role === "admin" ? orb : <Link to={role === "company" ? "/company/profile" : "/profile"} aria-label="Your profile">{orb}</Link>}
       </div>
     </header>
+  );
+}
+
+// Opens to show its labels when pointed at. Hidden on phones, where the dock is the menu.
+function Rail({ items }) {
+  const { signOut } = useAuth();
+  return (
+    <nav className="rail" aria-label="Main">
+      {items.map(({ to, label, icon: Icon, count }) => (
+        <NavLink key={to} to={to} end={to === items[0].to}>
+          <span className="rail-icon"><Icon weight="fill" />{count > 0 && <i className="dot" />}</span>
+          <span className="rail-label">{label}</span>
+          {count > 0 && <span className="count" aria-label={`${count} new`}>{count}</span>}
+        </NavLink>
+      ))}
+      <button type="button" className="rail-end" onClick={signOut}>
+        <span className="rail-icon"><SignOut weight="bold" /></span>
+        <span className="rail-label">Log out</span>
+      </button>
+    </nav>
+  );
+}
+
+function Dock({ items }) {
+  return (
+    <nav className="dock" aria-label="Quick access">
+      {items.map(({ to, label, icon: Icon, count }) => (
+        <NavLink key={to} to={to} end={to === items[0].to} className="dock-item">
+          <span className="dock-icon"><Icon weight="fill" /></span>
+          {count > 0 && <span className="dock-count" aria-label={`${count} new`}>{count}</span>}
+          <span className="dock-label">{label}</span>
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 
