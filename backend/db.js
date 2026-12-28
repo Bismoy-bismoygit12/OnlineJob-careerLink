@@ -42,6 +42,8 @@ async function connectDB() {
   // MySQL 8.4 and later hand over a key at login, which the driver only accepts over TLS by default.
   // Railway's private network is encrypted already and closed to others.
   if (options.host.endsWith(".railway.internal")) options.allowPublicKeyRetrieval = true;
+  // A database elsewhere on the internet needs an encrypted connection. TiDB Cloud accepts nothing else.
+  if (process.env.DB_SSL === "true" || options.host.endsWith(".tidbcloud.com")) options.ssl = { minVersion: "TLSv1.2" };
   await createDatabaseIfMissing(options);
   pool = mysql.createPool({
     ...options,
@@ -50,6 +52,10 @@ async function connectDB() {
     dateStrings: ["DATE"],
     decimalNumbers: true,
     connectionLimit: 10,
+    // Closes connections after a minute without use. Hosted databases drop idle ones, and on
+    // Railway's Free plan the site can only sleep, and save credit, once they are closed.
+    maxIdle: 5,
+    idleTimeout: 60000,
   });
   // WAMP can be set up to cut off values that are too long; strict mode refuses them instead.
   pool.pool.on("connection", (connection) =>
