@@ -1,6 +1,6 @@
 import { Link } from "react-router";
-import { Bell, Briefcase, CalendarCheck, CheckCircle, Circle, Code, FileText, MagnifyingGlass, UserCircle, XCircle } from "@phosphor-icons/react";
-import { FeedPanel, OverviewCard, ProgressCard, SideHead, Tile } from "../../components/Dashboard";
+import { Bell, Briefcase, CalendarCheck, CheckCircle, Circle, Code, FileText, MagnifyingGlass, UserCircle } from "@phosphor-icons/react";
+import { FeedPanel, NoticeIcon, OverviewCard, ProgressCard, SideHead, Tile } from "../../components/Dashboard";
 import { useData } from "../../data";
 import { byStatus, formatDay, formatTime, nextInterview, skillMatch, timeAgo } from "../../lib";
 
@@ -24,15 +24,10 @@ export default function Dashboard() {
     ["Resume", profile.resume.uploaded || profile.resume.generated, "/resume"],
   ];
 
-  const feed = notifications.map((n) => {
-    const good = ["application_approved", "interview_set"].includes(n.type);
-    const Mark = n.type.startsWith("interview") ? CalendarCheck : good ? CheckCircle : XCircle;
-    return {
-      id: n._id, to: n.type === "interview_set" ? "/applications" : "/notifications", unread: !n.isRead,
-      mark: <span className={`feed-icon ${good ? "good" : "bad"}`}><Mark weight="duotone" aria-hidden="true" /></span>,
-      title: n.message, time: timeAgo(n.createdAt),
-    };
-  });
+  const feed = notifications.map((n) => ({
+    id: n._id, to: n.type === "interview_set" ? "/applications" : "/notifications", unread: !n.isRead,
+    mark: <NoticeIcon type={n.type} />, title: n.message, time: timeAgo(n.createdAt),
+  }));
 
   return (
     <div className="dash">

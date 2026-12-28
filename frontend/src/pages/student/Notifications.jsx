@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { student } from "../../api";
+import { NoticeIcon } from "../../components/Dashboard";
 import { Empty, Panel } from "../../components/ui";
 import { useData } from "../../data";
 import { timeAgo } from "../../lib";
@@ -17,7 +18,7 @@ export default function Notifications() {
       <ul className="entries">
         {notifications.map((n) => (
           <li key={n._id} className={n.isRead ? "read" : ""}>
-            <i className={`mark ${["application_approved", "interview_set"].includes(n.type) ? "approved" : "rejected"}`} />
+            <NoticeIcon type={n.type} />
             <div><strong>{n.message}</strong><p className="dim">{timeAgo(n.createdAt)}</p></div>
             {n.type === "interview_set" && <Link className="btn" to="/applications">Open</Link>}
             {!n.isRead && <button className="btn" onClick={() => markRead([n])}>Mark as read</button>}

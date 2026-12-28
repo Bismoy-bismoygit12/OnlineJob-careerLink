@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { CaretRight } from "@phosphor-icons/react";
+import { CalendarCheck, CaretRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { byMonth, byWeek, plural } from "../lib";
 
-const PERIODS = { weeks: ["Weekly", byWeek], months: ["Monthly", byMonth] };
-const COLUMNS = 7;
+const PERIODS = { weeks: { label: "Weekly", count: byWeek, columns: 7 }, months: { label: "Monthly", count: byMonth, columns: 10 } };
 
 // The large card: a chart of `dates`, and three figures of which the middle one stands out
 export function OverviewCard({ dates, unit, figures }) {
   const [period, setPeriod] = useState("weeks");
-  const [picked, setPicked] = useState(COLUMNS - 1);
-  const points = PERIODS[period][1](dates, COLUMNS);
+  const { count, columns } = PERIODS[period];
+  const [choice, setChoice] = useState(null); // the newest, until one is pointed at
+  const picked = choice ?? columns - 1;
+  const points = count(dates, columns);
   const top = Math.max(4, ...points.map((p) => p.value));
   // Every column is equally wide, and its point sits in the middle
-  const x = (i) => ((i + 0.5) / COLUMNS) * 100;
+  const x = (i) => ((i + 0.5) / columns) * 100;
   const y = (value) => 88 - (value / top) * 66;
   const line = points
     .map((p, i) => {
@@ -28,8 +29,8 @@ export function OverviewCard({ dates, unit, figures }) {
       <div className="overview-chart">
         <header>
           <div><h2>Overview</h2><small>New {unit}s by {period === "weeks" ? "week" : "month"}</small></div>
-          <select aria-label="Period" value={period} onChange={(e) => { setPeriod(e.target.value); setPicked(COLUMNS - 1); }}>
-            {Object.entries(PERIODS).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
+          <select aria-label="Period" value={period} onChange={(e) => { setPeriod(e.target.value); setChoice(null); }}>
+            {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </header>
         <div className="overview-plot">
@@ -41,8 +42,8 @@ export function OverviewCard({ dates, unit, figures }) {
             <button
               key={p.label} type="button" aria-pressed={picked === i} style={{ "--n": y(p.value) / 100 }}
               aria-label={`${period === "weeks" ? "Week of " : ""}${p.label}: ${plural(p.value, unit)}`}
-              data-edge={i > COLUMNS - 3 ? "end" : undefined}
-              onClick={() => setPicked(i)} onMouseEnter={() => setPicked(i)} onFocus={() => setPicked(i)}
+              data-edge={i >= columns / 2 ? "end" : undefined}
+              onClick={() => setChoice(i)} onMouseEnter={() => setChoice(i)} onFocus={() => setChoice(i)}
             >
               <i />
               <span className="overview-tip"><strong>{p.value}</strong>{p.value === 1 ? unit : `${unit}s`}</span>
@@ -70,6 +71,12 @@ export function Tile({ to, icon: Icon, title, label, value, note, second = false
           <span><small>{label}</small><b>{value}</b><small>{note}</small></span>
           <CaretRight weight="bold" aria-hidden="true" />
         </span>
+      )}
+      {value && (
+        // Only decoration, it shows no numbers
+        <svg className="tile-hills" viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,82 C30,80 40,60 62,62 S96,76 112,54 S140,34 158,38 S184,20 200,6 V90 H0 Z" />
+        </svg>
       )}
     </Link>
   );
@@ -115,6 +122,13 @@ export function FeedPanel({ title, to, icon: Icon, tabs, empty }) {
       ) : <p className="dim">{empty}</p>}
     </section>
   );
+}
+
+// The icon of a notification, green for good news
+export function NoticeIcon({ type }) {
+  const good = ["application_approved", "interview_set"].includes(type);
+  const Icon = type.startsWith("interview") ? CalendarCheck : good ? CheckCircle : XCircle;
+  return <span className={`feed-icon ${good ? "good" : "bad"}`}><Icon weight="duotone" aria-hidden="true" /></span>;
 }
 
 export const SideHead = ({ title, to, icon: Icon }) => (

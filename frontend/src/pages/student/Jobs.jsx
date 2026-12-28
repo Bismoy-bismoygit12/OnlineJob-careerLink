@@ -47,21 +47,20 @@ export default function Jobs() {
           <Empty title="No jobs posted yet">New jobs show here as soon as a company posts one. Fill in your profile meanwhile.</Empty>
         )
       ) : (
-        <ul className="cards">
+        <ul className="cards pops">
           {shown.map((job) => {
             const { have, needed } = skillMatch(job, profile);
             const application = applicationFor.get(job._id);
             return (
               <li key={job._id}>
-                <button type="button" className="card" onClick={() => { setOpenId(job._id); setChosen([]); }}>
-                  <span className="card-head">
-                    <Orb name={job.companyId?.companyName} image={job.companyId?.logo} />
-                    <span className="card-title"><strong>{job.title}</strong><small>{job.companyId?.companyName}</small></span>
-                    {application && <Status value={application.status} />}
-                  </span>
-                  <span className="card-main"><strong>{job.salary}</strong><small>{job.jobType}</small></span>
+                <button type="button" className="card pop" onClick={() => { setOpenId(job._id); setChosen([]); }}>
+                  <Orb name={job.companyId?.companyName} image={job.companyId?.logo} size={64} />
+                  <strong className="progress-title">{job.title}</strong>
+                  <span className="dim">{job.companyId?.companyName}</span>
+                  <span className="pop-pay">{job.salary}</span>
+                  <span className="progress-row"><strong>Skill match</strong><strong>{needed.length ? Math.round((have / needed.length) * 100) : 100}%</strong></span>
                   <span className="match" aria-hidden="true">{needed.map((n) => <i key={n.name} className={n.has ? "has" : ""} />)}</span>
-                  <span className="card-foot"><small>You have {have} of {plural(needed.length, "skill")}</small><small>{timeAgo(job.createdAt)}</small></span>
+                  <span className="progress-row"><small>{have} of {plural(needed.length, "skill")}, {timeAgo(job.createdAt)}</small>{application ? <Status value={application.status} /> : <span className="tag">{job.jobType}</span>}</span>
                 </button>
               </li>
             );

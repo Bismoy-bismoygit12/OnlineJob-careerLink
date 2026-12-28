@@ -115,7 +115,7 @@ function Header({ role, page, home }) {
         <h1>{page?.label}</h1>
       </div>
       {/* The dashboard has its own list of what is waiting */}
-      {home && role === "student" ? <JobSearch /> : (!home || role === "admin") && <NextUp role={role} />}
+      {home && role !== "admin" ? <Search {...SEARCH[role]} /> : <NextUp role={role} />}
       <div className="head-actions">
         <ThemeButton />
         <button type="button" className="round only-small" onClick={signOut} aria-label="Log out"><SignOut weight="bold" /></button>
@@ -125,16 +125,18 @@ function Header({ role, page, home }) {
   );
 }
 
-function JobSearch() {
+const SEARCH = { student: { to: "/jobs", label: "Search jobs" }, company: { to: "/company/applicants", label: "Search applicants" } };
+
+function Search({ to, label }) {
   const navigate = useNavigate();
   function submit(event) {
     event.preventDefault();
-    navigate(`/jobs?search=${encodeURIComponent(new FormData(event.currentTarget).get("search").trim())}`);
+    navigate(`${to}?search=${encodeURIComponent(new FormData(event.currentTarget).get("search").trim())}`);
   }
   return (
     <form className="search" role="search" onSubmit={submit}>
       <MagnifyingGlass weight="bold" aria-hidden="true" />
-      <input type="search" name="search" placeholder="Search jobs" aria-label="Search jobs" />
+      <input type="search" name="search" placeholder={label} aria-label={label} />
     </form>
   );
 }

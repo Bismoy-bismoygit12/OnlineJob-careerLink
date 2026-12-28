@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { company, fileUrls } from "../../api";
 import Board from "../../components/Board";
 import FileLink from "../../components/FileLink";
@@ -13,11 +14,16 @@ export default function Applicants() {
   const { applications, jobs, act } = useData();
   const [params, setParams] = useSearchParams();
   const [jobId, setJobId] = useState(params.get("job") ?? "");
+  const [search, setSearch] = useState(params.get("search") ?? ""); // the dashboard links here with ?job= or ?search=
   const setOpen = (id) => setParams(id ? { open: id } : {}, { replace: true });
 
   // An application whose student or job is gone has nothing to show
   const valid = applications.filter((a) => a.jobId && a.studentId);
   if (!valid.length) return <Empty title="No applicants yet">People who apply to your jobs show up here.</Empty>;
+  const words = search.trim().toLowerCase();
+  const shown = valid
+    .filter((a) => !jobId || a.jobId._id === jobId)
+    .filter((a) => !words || `${studentName(a.studentId, a.studentId.userId?.email)} ${a.jobId.title} ${a.studentId.skills.map((s) => s.skill).join(" ")}`.toLowerCase().includes(words));
   const open = valid.find((a) => a._id === params.get("open"));
 
   return (
@@ -30,10 +36,14 @@ export default function Applicants() {
             {jobs.map((j) => <option key={j._id} value={j._id}>{j.title}</option>)}
           </select>
         </label>
+        <label className="search">
+          <MagnifyingGlass weight="bold" aria-hidden="true" />
+          <input type="search" placeholder="Name, job or skill" aria-label="Search applicants" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
       </div>
       <Board
-        applications={valid.filter((a) => !jobId || a.jobId._id === jobId)}
-        emptyText={{ Pending: "No one is waiting.", Approved: "No one approved yet.", Rejected: "No one rejected." }}
+        applications={shown}
+        emptyText={words || jobId ? { Pending: "None here.", Approved: "None here.", Rejected: "None here." } : { Pending: "No one is waiting.", Approved: "No one approved yet.", Rejected: "No one rejected." }}
         renderCard={(a) => {
           const { have, needed } = skillMatch(a.jobId, a.studentId);
           const name = studentName(a.studentId, a.studentId.userId?.email);
