@@ -2,8 +2,8 @@ const multer = require("multer");
 const { httpError } = require("./validate");
 const { saveFile } = require("./files");
 
-// Netlify refuses files over 4.5 MB. frontend/src/api.js checks the same size before sending.
-const MAX_MB = 4;
+// frontend/src/api.js checks the same size before sending.
+const MAX_MB = 5;
 
 // The extension comes from the checked type, never from the uploaded name.
 const image = { "image/jpeg": ".jpg", "image/png": ".png" };

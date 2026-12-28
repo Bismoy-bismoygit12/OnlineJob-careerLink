@@ -28,7 +28,7 @@ app.use("/api/admin", require("./routes/adminRoutes"));
 app.use("/api/resumes", require("./routes/resumeRoutes"));
 app.use("/api", (req, res) => res.status(404).json({ message: "API route not found" }));
 
-// React build. Netlify serves these pages itself, see netlify.toml.
+// React build.
 const buildPath = path.join(__dirname, "..", "frontend", "build");
 // The admin panel is a page of its own, so the public site never loads its code.
 app.get(["/admin", "/admin/*path"], (req, res) => {

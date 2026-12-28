@@ -1,5 +1,6 @@
+const crypto = require("crypto");
 const express = require("express");
-const { rateLimit } = require("express-rate-limit");
+const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
 const router = express.Router();
 const {
   login,
@@ -9,6 +10,8 @@ const { register, resendCode, verifyCode } = require("../controllers/signupContr
 const { AttemptStore } = require("../data/attempts");
 const { startLogin, finishLogin } = require("../controllers/adminLoginController");
 
+const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
+
 // Slows down password guessing
 router.use(
   rateLimit({
@@ -17,6 +20,8 @@ router.use(
     standardHeaders: true,
     legacyHeaders: false,
     store: new AttemptStore(),
+    // Some hosts (cPanel) may not pass the visitor's address on. Then each account is counted instead.
+    keyGenerator: (req) => (req.ip ? ipKeyGenerator(req.ip) : `account:${hash(String(req.body?.email ?? req.body?.ticket).toLowerCase())}`),
     message: { message: "Too many attempts. Try again in 15 minutes." },
   })
 );

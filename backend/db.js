@@ -37,19 +37,16 @@ async function createDatabaseIfMissing({ database, ...server }) {
   }
 }
 
-function connectionOptions() {
+async function connectDB() {
   const options = settings();
   // MySQL 8.4 and later hand over a key at login, which the driver only accepts over TLS by default.
   // Railway's private network is encrypted already and closed to others.
   if (options.host.endsWith(".railway.internal")) options.allowPublicKeyRetrieval = true;
   // A database elsewhere on the internet needs an encrypted connection. TiDB Cloud accepts nothing else.
   if (process.env.DB_SSL === "true" || options.host.endsWith(".tidbcloud.com")) options.ssl = { minVersion: "TLSv1.2" };
-  return options;
-}
-
-function openPool() {
+  await createDatabaseIfMissing(options);
   pool = mysql.createPool({
-    ...connectionOptions(),
+    ...options,
     charset: "utf8mb4_unicode_ci",
     timezone: "Z", // times are stored in UTC
     dateStrings: ["DATE"],
@@ -64,19 +61,6 @@ function openPool() {
   pool.pool.on("connection", (connection) =>
     connection.query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION'")
   );
-}
-
-// Drops connections that may have died while the server was asleep.
-function reconnect() {
-  pool.end().catch(() => {});
-  openPool();
-}
-
-async function connectDB() {
-  const options = connectionOptions();
-  await createDatabaseIfMissing(options);
-  await pool?.end(); // left over from a start that failed
-  openPool();
   for (const statement of schema) await pool.query(statement);
   console.log(`Connected to MySQL database "${options.database}" at ${options.host}:${options.port}`);
 }
@@ -100,4 +84,4 @@ async function transaction(work) {
   }
 }
 
-module.exports = { connectDB, reconnect, query, one, transaction };
+module.exports = { connectDB, query, one, transaction };

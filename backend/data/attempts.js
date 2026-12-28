@@ -1,7 +1,7 @@
 const { one, query } = require("../db");
 
-// Counts tries within a time window. Kept in the database because a hosted site
-// can run as several servers at once, each with its own memory.
+// Counts tries within a time window. Kept in the database because a host such as cPanel
+// stops the site when it is quiet and can run several copies, each with its own memory.
 async function addAttempt(name, windowMs) {
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowMs);

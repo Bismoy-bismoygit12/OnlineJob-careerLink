@@ -2,7 +2,7 @@
 
 A job portal for applicants and companies. Applicants build a profile, see how well each job fits their skills and apply. Companies post jobs and approve or reject applicants. An admin approves companies.
 
-Express and MySQL in `backend/`, React (Vite) in `frontend/`. One server serves both, except on Netlify, where `netlify/functions/api.mjs` runs the backend.
+Express and MySQL in `backend/`, React (Vite) in `frontend/`. One server serves both.
 
 ## Run it on your computer
 
@@ -19,35 +19,35 @@ The database `careerlink` and its tables are created on the first start. You can
 
 Open http://localhost:5173. The API runs on port 3000. The admin panel is at http://localhost:5173/admin.
 
-## Put it live for free on Netlify
+## Put it live on cPanel (Namecheap)
 
-Netlify runs the site, TiDB Cloud holds the database (it speaks MySQL). Both have a free plan without a credit card.
+Works on Namecheap's shared plans, which have Setup Node.js App in cPanel. The frontend is built beforehand, so nothing heavy runs there. Use a subdomain, so that a website already on the main domain stays as it is.
 
-1. On [tidbcloud.com](https://tidbcloud.com), sign up and create a Starter instance on AWS in N. Virginia (us-east-1). That is close to Ohio, where Netlify's free plan runs.
-2. Open the instance, choose Connect, then Generate Password. Keep the page open; the password is shown once.
-3. On [netlify.com](https://www.netlify.com), log in with the GitHub account that owns this repository. Choose Add new project, Import an existing project, GitHub, and pick this one. `netlify.toml` fills in the build settings.
-4. Before deploying, add these environment variables:
+Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `package-lock.json`, `backend` (without `uploads`) and `frontend/build`. Leave out `node_modules` and `.env`.
+
+1. **Domains**: create a subdomain, for example `careerlink.example.com`. Take the folder cPanel suggests and leave it empty.
+2. **MySQL Databases**: create a database and a user with a generated password. Add the user to the database with ALL PRIVILEGES. cPanel puts your account name in front of both names; use the full names below.
+3. **File Manager**: in your home folder, next to `public_html` and not inside it, create the folder `careerlink`. Upload the zip there and extract it. `app.js` must be directly in `careerlink`.
+4. **Setup Node.js App**, Create Application: version 22 or 24, mode Production, application root `careerlink`, application URL the subdomain, startup file `app.js`. Add these variables:
 
 | Variable | Value |
 | --- | --- |
-| `DB_HOST` | Host from TiDB, ends in `.tidbcloud.com` |
-| `DB_PORT` | `4000` |
-| `DB_USER` | Username from TiDB, ends in `.root` |
+| `DB_HOST` | `127.0.0.1` |
+| `DB_NAME` | The full database name |
+| `DB_USER` | The full user name |
 | `DB_PASSWORD` | The password from step 2 |
-| `JWT_SECRET` | A new long random string, see `.env.example`. Not the one from your computer |
+| `JWT_SECRET` | A new random text of at least 50 characters |
 | `ADMIN_EMAIL` | The admin's Gmail address |
 | `ADMIN_PASSWORD` | A new password of at least 10 characters |
 
-5. Deploy, then open `/admin` on the new address at once and scan the QR code.
-6. Under Email, add a provider and send a test. Nobody can sign up before that, see [Email](#email).
+5. Choose Create, then Run NPM Install, then Restart.
+6. Wait for the subdomain's SSL certificate, then turn on Force HTTPS Redirect under **Domains**. Do this before anyone logs in.
+7. Open `/admin` on the subdomain at once and scan the QR code.
+8. Under Email, add a provider and send a test. Nobody can sign up before that, see [Email](#email).
 
-The database and tables are created on the first visit. If pages open but logging in says the site is not ready, a variable is wrong: look in Netlify under Logs, Functions, `api`. After changing a variable, deploy again.
+If the site does not open, read `stderr.log` in the `careerlink` folder. "Access denied" means the database name, user or password is wrong. If "It works" shows instead of the site, extract the zip again and restart.
 
-What free means:
-
-- Netlify gives 300 credits a month. Each deploy of the main branch takes 15 and each GB of traffic 20. When they run out, the site is off until the next month.
-- TiDB Cloud gives 5 GB. It keeps one daily backup for one day.
-- Photos and resumes are kept in Netlify Blobs. They are not in the database backup.
+To update, extract a new zip over the old files, Run NPM Install and Restart. Photos and resumes stay in `careerlink/backend/uploads`. Back up that folder and the database.
 
 ## Put it live on Railway
 
@@ -85,6 +85,7 @@ The panel at `/admin` is separate from the applicant and company site. Logging i
 Email providers are set up in the admin panel under Email, with no code change: custom SMTP, Gmail, Brevo, Resend, SendGrid, Mailgun, Mailjet or Postmark. One provider is in use at a time. "Send test" shows whether it works.
 
 - Signing up needs this. A new applicant or company gets a 6-digit code by email, and the account is made only after they type it. Without a provider in use, nobody can sign up.
+- On cPanel, a mailbox of your own domain works too: choose Custom SMTP, with the outgoing server and port 465 that cPanel shows under Email Accounts, Connect Devices.
 - Keys and passwords are stored encrypted with a key made from `JWT_SECRET`. After changing `JWT_SECRET`, enter them again.
 - Railway allows SMTP only on its Pro plan ($20 a month). On the other plans Custom SMTP and Gmail do not send. Use a provider with an API there, such as Brevo or Resend.
 - Those providers need a sender address on a domain you own. Resend refuses a gmail.com sender, and Brevo swaps it for an address of its own, which can land in spam.
@@ -96,6 +97,6 @@ Email providers are set up in the admin panel under Email, with no code change: 
 - Tables are defined in `backend/schema.js`. A change there does not alter tables that already exist.
 - Only Gmail addresses can register.
 - Photos and logos are public. A resume PDF opens only for the applicant, companies they applied to, and the admin.
-- Uploads are limited to 4 MB: JPG or PNG for images, PDF for resumes.
+- Uploads are limited to 5 MB: JPG or PNG for images, PDF for resumes.
 - Password reset is not built yet.
 - The list of skills lives in `backend/constants.js` and `frontend/src/constants.js`. Keep them the same.
