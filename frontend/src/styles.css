@@ -242,6 +242,38 @@ button.card:hover { background: var(--control-on); }
 .share { display: grid; gap: 8px; margin: 22px 0; }
 .editor { display: grid; gap: 16px; }
 
+/* Interviews */
+.interview { display: grid; gap: 4px; justify-items: start; padding: 14px; border-radius: 14px; background: rgb(0 0 0 / 0.22); overflow-wrap: anywhere; }
+.interview .btn { margin-top: 8px; }
+.stack > .segments { justify-self: start; }
+.interview-actions { margin-top: 12px; }
+
+/* Video call */
+.call { height: 100dvh; padding: 16px; overflow-y: auto; }
+.call h1 { overflow-wrap: anywhere; }
+.middle { justify-content: center; }
+.lobby { display: grid; gap: 18px; width: min(640px, 100%); margin: 4vh auto; padding: 28px; border: 1px solid var(--edge); border-radius: 28px; background: var(--window); }
+.screen { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: 20px; background: #131116; }
+.screen video { width: 100%; height: 100%; object-fit: cover; }
+.screen video.whole { object-fit: contain; }
+.mirror { scale: -1 1; }
+.lobby .screen { aspect-ratio: 16 / 9; }
+.lobby .screen video, .meeting .screen > video { position: absolute; inset: 0; }
+.lobby .call-bar { position: absolute; bottom: 14px; }
+.meeting { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 12px; }
+.meeting header { padding: 0 6px; overflow-wrap: anywhere; }
+.waiting { display: grid; gap: 16px; justify-items: center; padding: 20px; text-align: center; }
+.self { position: absolute; right: 14px; bottom: 14px; width: clamp(110px, 22%, 260px); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 14px; border: 1px solid var(--edge); background: #131116; }
+.muted-note { position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--pill); background: rgb(0 0 0 / 0.65); font-size: 13px; }
+.call-notes { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.call-bar { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.call-bar .round { width: 48px; height: 48px; font-size: 21px; background: var(--float); }
+.call-bar .round:hover { background: #55504d; }
+.call-bar .round.off { background: #b3213f; }
+.call-bar .round.sharing { background: #fff; color: #1c1a20; }
+.leave { min-height: 48px; background: #b3213f; }
+.btn.leave:hover:not(:disabled) { background: #cc2a4b; }
+
 /* Sheets */
 .sheet { width: min(520px, 100vw - 24px); height: calc(100dvh - 32px); max-height: none; max-width: none; margin: 16px 16px 16px auto; padding: 0; border: 1px solid var(--edge); border-radius: 28px; background: var(--float); color: inherit; animation: slide 0.22s ease; }
 .sheet.small { height: fit-content; width: min(420px, 100vw - 32px); margin: auto; animation: none; }

@@ -27,6 +27,7 @@ app.use("/api/company", require("./routes/companyRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 app.use("/api/resumes", require("./routes/resumeRoutes"));
 app.use("/api/documents", require("./routes/documentRoutes"));
+app.use("/api/interviews", require("./routes/interviewRoutes"));
 app.use("/api", (req, res) => res.status(404).json({ message: "API route not found" }));
 
 // React build.

@@ -1,6 +1,15 @@
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 export const formatDate = (value) => dateFormat.format(new Date(value));
 
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+export const formatDateTime = (value) => dateTimeFormat.format(new Date(value));
+
+// For <input type="datetime-local">, in the visitor's own time zone
+export function inputDateTime(value) {
+  const date = new Date(value);
+  return new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 export function timeAgo(value) {
   const minutes = Math.round((new Date(value) - Date.now()) / 60000);

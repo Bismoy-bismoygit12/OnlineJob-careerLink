@@ -3,9 +3,11 @@ import { useSearchParams } from "react-router";
 import { company, fileUrls } from "../../api";
 import Board from "../../components/Board";
 import FileLink from "../../components/FileLink";
-import { Empty, Orb, Sheet, Skills, Status } from "../../components/ui";
+import Interview from "../../components/Interview";
+import { ConfirmButton, Empty, Orb, Sheet, Skills, Status } from "../../components/ui";
 import { useData } from "../../data";
-import { documentName, formatDate, plural, skillMatch, studentName, timeAgo } from "../../lib";
+import { documentName, formatDate, formatDateTime, plural, skillMatch, studentName, timeAgo } from "../../lib";
+import InterviewSheet from "./InterviewSheet";
 
 export default function Applicants() {
   const { applications, jobs, act } = useData();
@@ -43,6 +45,7 @@ export default function Applicants() {
               </span>
               <span className="match" aria-hidden="true">{needed.map((n) => <i key={n.name} className={n.has ? "has" : ""} />)}</span>
               <span className="card-foot"><small>{have} of {plural(needed.length, "skill")}</small><small>{timeAgo(a.appliedAt)}</small></span>
+              {a.interview && <small>Interview {formatDateTime(a.interview.startsAt)}</small>}
             </button>
           );
         }}
@@ -53,11 +56,16 @@ export default function Applicants() {
 }
 
 function Applicant({ application, act, onClose }) {
-  const { studentId: profile, jobId: job, status } = application;
+  const { studentId: profile, jobId: job, status, interview } = application;
+  const [scheduling, setScheduling] = useState(false);
   const { phone, address, profileImage } = profile.personalDetails;
   const email = profile.userId?.email;
   const name = studentName(profile, email);
   const decide = (call, done) => act(() => call(application._id), done);
+  // Selecting someone leads straight to the interview date; closing that leaves them approved without one
+  const approve = async () => {
+    if (await decide(company.approve, "Approved. Now set an interview date.")) setScheduling(true);
+  };
   return (
     <Sheet title={name} onClose={onClose}>
       <div className="who">
@@ -73,6 +81,21 @@ function Applicant({ application, act, onClose }) {
         {phone && <div><dt>Phone</dt><dd><a href={`tel:${phone}`}>{phone}</a></dd></div>}
         {address && <div><dt>Address</dt><dd>{address}</dd></div>}
       </dl>
+      {status === "Approved" && (
+        <>
+          <h3>Interview</h3>
+          {interview ? <Interview applicationId={application._id} interview={interview} /> : <p className="dim">No date yet.</p>}
+          <div className="row interview-actions">
+            <button type="button" className="btn" onClick={() => setScheduling(true)}>{interview ? "Change interview" : "Set interview date"}</button>
+            {interview && (
+              <ConfirmButton
+                label="Cancel interview" title="Cancel this interview?" text={`${name} is notified. You can set a new date later.`}
+                onConfirm={() => decide(company.cancelInterview, "Interview cancelled. The applicant is notified.")}
+              />
+            )}
+          </div>
+        </>
+      )}
       <h3>Skills for this job</h3>
       <Skills items={skillMatch(job, profile).needed} />
       <h3>All skills</h3>
@@ -101,8 +124,9 @@ function Applicant({ application, act, onClose }) {
       )}
       <div className="sheet-foot row">
         {status !== "Rejected" && <button className="btn danger" onClick={() => decide(company.reject, "Rejected. The applicant is notified.")}>Reject</button>}
-        {status !== "Approved" && <button className="btn primary" onClick={() => decide(company.approve, "Approved. The applicant is notified.")}>Approve</button>}
+        {status !== "Approved" && <button className="btn primary" onClick={approve}>Approve</button>}
       </div>
+      {scheduling && <InterviewSheet application={application} name={name} onClose={() => setScheduling(false)} />}
     </Sheet>
   );
 }

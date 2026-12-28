@@ -1,5 +1,6 @@
 const { query } = require("../db");
 const { toDocument } = require("./documents");
+const { toInterview } = require("./interviews");
 const { findJobs } = require("./jobs");
 
 // Applications with their job filled in, newest first. `where` as in findJobs.
@@ -16,6 +17,9 @@ async function findApplications(where, params) {
     WHERE ad.application_id IN (?) ORDER BY d.id`,
     [rows.map((r) => r.id)]
   );
+  const interviews = new Map(
+    (await query("SELECT * FROM interviews WHERE application_id IN (?)", [rows.map((r) => r.id)])).map((i) => [i.application_id, toInterview(i)])
+  );
   return rows.map((row) => ({
     _id: String(row.id),
     jobId: jobs.get(String(row.job_id)),
@@ -23,6 +27,7 @@ async function findApplications(where, params) {
     status: row.status,
     appliedAt: row.applied_at,
     documents: shared.filter((d) => d.application_id === row.id).map(toDocument),
+    interview: interviews.get(row.id) ?? null,
   }));
 }
 

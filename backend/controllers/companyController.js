@@ -128,9 +128,10 @@ const decideApplication = (status) => async (req, res) => {
   const word = status.toLowerCase();
   await transaction(async (query) => {
     await query("UPDATE applications SET status = ? WHERE id = ?", [status, application._id]);
+    if (status === "Rejected") await query("DELETE FROM interviews WHERE application_id = ?", [application._id]);
     await notify(query, userId, `application_${word}`, `Your application for ${application.jobId.title} has been ${word}`);
   });
-  res.json({ message: `Application ${word}`, application: { ...application, status } });
+  res.json({ message: `Application ${word}`, application: { ...application, status, interview: status === "Rejected" ? null : application.interview } });
 };
 
 module.exports = {

@@ -16,6 +16,7 @@ const {
   approveApplication,
   rejectApplication,
 } = require("../controllers/companyController");
+const { getVideoReady, saveInterview, cancelInterview } = require("../controllers/interviewController");
 
 // All routes require authentication and company role
 router.use(authenticate);
@@ -38,6 +39,11 @@ router.get("/applications", getAllApplications);
 router.get("/applications/students/:studentId/resume", viewStudentResume);
 router.put("/applications/:applicationId/approve", approveApplication);
 router.put("/applications/:applicationId/reject", rejectApplication);
+
+// Interview routes
+router.get("/video", getVideoReady);
+router.put("/applications/:applicationId/interview", saveInterview);
+router.delete("/applications/:applicationId/interview", cancelInterview);
 
 module.exports = router;
 

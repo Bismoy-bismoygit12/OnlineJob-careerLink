@@ -4,8 +4,8 @@ import { admin, company, student } from "./api";
 // Each role works from a few small lists, loaded together and refreshed after every change.
 const loaders = {
   student: { profile: student.profile, jobs: () => student.jobs(), applied: student.applied, notifications: student.notifications, resume: student.resume, documents: student.documents },
-  company: { profile: company.profile, jobs: company.jobs, applications: company.applications },
-  admin: { statistics: admin.statistics, students: admin.students, companies: admin.companies, email: admin.email, ai: admin.ai },
+  company: { profile: company.profile, jobs: company.jobs, applications: company.applications, video: company.video },
+  admin: { statistics: admin.statistics, students: admin.students, companies: admin.companies, email: admin.email, ai: admin.ai, video: admin.video },
 };
 
 const DataContext = createContext(null);
