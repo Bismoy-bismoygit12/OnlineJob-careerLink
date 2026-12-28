@@ -4,6 +4,7 @@ const CompanyProfile = require("../models/CompanyProfile");
 const Job = require("../models/Job");
 const Application = require("../models/Application");
 const Notification = require("../models/Notification");
+const { removeFile } = require("../utils/upload");
 
 // Get all students
 const getAllStudents = async (req, res) => {
@@ -25,7 +26,7 @@ const getAllStudents = async (req, res) => {
     res.json(studentsWithProfiles);
   } catch (error) {
     console.error("Get all students error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -49,7 +50,7 @@ const getAllCompanies = async (req, res) => {
     res.json(companiesWithProfiles);
   } catch (error) {
     console.error("Get all companies error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -58,12 +59,13 @@ const approveCompany = async (req, res) => {
   try {
     const { companyId } = req.params;
 
-    const company = await User.findById(companyId);
+    const company = await User.findById(companyId).select("-password");
     if (!company || company.role !== "company") {
       return res.status(404).json({ message: "Company not found" });
     }
 
     company.isApproved = true;
+    company.isActive = true; // also lets back in a company rejected earlier
     await company.save();
 
     // Create notification for company
@@ -78,7 +80,7 @@ const approveCompany = async (req, res) => {
     res.json({ message: "Company approved", company });
   } catch (error) {
     console.error("Approve company error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -87,7 +89,7 @@ const rejectCompany = async (req, res) => {
   try {
     const { companyId } = req.params;
 
-    const company = await User.findById(companyId);
+    const company = await User.findById(companyId).select("-password");
     if (!company || company.role !== "company") {
       return res.status(404).json({ message: "Company not found" });
     }
@@ -108,7 +110,7 @@ const rejectCompany = async (req, res) => {
     res.json({ message: "Company rejected", company });
   } catch (error) {
     console.error("Reject company error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -136,7 +138,7 @@ const getStatistics = async (req, res) => {
     });
   } catch (error) {
     console.error("Get statistics error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -150,23 +152,34 @@ const deleteUser = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Delete associated profile
+    if (user.role === "admin") {
+      return res.status(400).json({ message: "Admin accounts cannot be deleted" });
+    }
+
+    // Delete everything that belongs to the account
     if (user.role === "student") {
-      await StudentProfile.findOneAndDelete({ userId: user._id });
+      const profile = await StudentProfile.findOneAndDelete({ userId: user._id });
+      if (profile) {
+        await Application.deleteMany({ studentId: profile._id });
+        removeFile(profile.personalDetails.profileImage);
+        removeFile(profile.resume.uploaded);
+      }
     } else if (user.role === "company") {
-      await CompanyProfile.findOneAndDelete({ userId: user._id });
-      // Delete company jobs
-      const companyProfile = await CompanyProfile.findOne({ userId: user._id });
-      if (companyProfile) {
-        await Job.deleteMany({ companyId: companyProfile._id });
+      const profile = await CompanyProfile.findOneAndDelete({ userId: user._id });
+      if (profile) {
+        const jobIds = await Job.find({ companyId: profile._id }).distinct("_id");
+        await Application.deleteMany({ jobId: { $in: jobIds } });
+        await Job.deleteMany({ companyId: profile._id });
+        removeFile(profile.logo);
       }
     }
+    await Notification.deleteMany({ userId: user._id });
 
     await user.deleteOne();
     res.json({ message: "User deleted successfully" });
   } catch (error) {
     console.error("Delete user error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 

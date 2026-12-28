@@ -3,7 +3,7 @@ const path = require("path");
 const fs = require("fs");
 
 // Create uploads directory if it doesn't exist
-const uploadsDir = path.join(__dirname, "../uploads");
+const uploadsDir = path.resolve(process.env.UPLOADS_DIR || path.join(__dirname, "../uploads"));
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -29,9 +29,24 @@ const storage = multer.diskStorage({
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, file.fieldname + "-" + uniqueSuffix + path.extname(file.originalname));
+    cb(null, file.fieldname + "-" + uniqueSuffix + extensions[file.mimetype]);
   },
 });
+
+// The extension comes from the checked type, never from the uploaded name.
+const extensions = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/png": ".png",
+  "application/pdf": ".pdf",
+};
+
+// Turns a stored "/uploads/..." value into its path on disk
+const filePath = (stored) => path.join(uploadsDir, stored.replace(/^\/uploads\//, ""));
+
+const removeFile = (stored) => {
+  if (stored) fs.rmSync(filePath(stored), { force: true });
+};
 
 // File filter
 const fileFilter = (req, file, cb) => {
@@ -46,7 +61,9 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error(`Invalid file type. Allowed types: ${allowedTypes.join(", ")}`), false);
+    const error = new Error(`Invalid file type. Allowed types: ${allowedTypes.join(", ")}`);
+    error.status = 400;
+    cb(error, false);
   }
 };
 
@@ -58,5 +75,5 @@ const upload = multer({
   fileFilter: fileFilter,
 });
 
-module.exports = upload;
+module.exports = { upload, uploadsDir, filePath, removeFile };
 

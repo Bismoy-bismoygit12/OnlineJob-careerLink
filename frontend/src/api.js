@@ -1,0 +1,117 @@
+const TOKEN_KEY = "careerlink_token";
+const USER_KEY = "careerlink_user";
+
+export const session = {
+  read() {
+    try {
+      const user = JSON.parse(localStorage.getItem(USER_KEY));
+      return localStorage.getItem(TOKEN_KEY) ? user : null;
+    } catch {
+      return null;
+    }
+  },
+  save(token, user) {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  },
+  clear() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  },
+};
+
+// AuthProvider listens for this when the server says the token no longer works.
+export const SESSION_EXPIRED = "careerlink:session-expired";
+
+async function request(method, path, body) {
+  const headers = {};
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const isForm = body instanceof FormData;
+  if (body && !isForm) headers["Content-Type"] = "application/json";
+
+  let response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: isForm || !body ? body : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Could not reach the server. Check your connection and try again.");
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401 && token && !path.startsWith("/auth/")) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
+    }
+    throw new Error(data.message || "Something went wrong. Try again.");
+  }
+  return response;
+}
+
+const json = async (...args) => (await request(...args)).json();
+const upload = (path, field, file) => {
+  const form = new FormData();
+  form.append(field, file);
+  return json("POST", path, form);
+};
+
+export const auth = {
+  register: (data) => json("POST", "/auth/register", data),
+  login: (data) => json("POST", "/auth/login", data),
+  adminLogin: (data) => json("POST", "/auth/admin/login", data),
+};
+
+// Education, skills and experience share the same three calls.
+const profileList = (name) => ({
+  add: (data) => json("POST", `/student/${name}`, data),
+  update: (id, data) => json("PUT", `/student/${name}/${id}`, data),
+  remove: (id) => json("DELETE", `/student/${name}/${id}`),
+});
+
+export const student = {
+  profile: () => json("GET", "/student/profile"),
+  savePersonal: (data) => json("PUT", "/student/profile/personal-details", data),
+  uploadImage: (file) => upload("/student/profile/image", "profileImage", file),
+  education: profileList("education"),
+  skills: profileList("skills"),
+  experience: profileList("experience"),
+  uploadResume: (file) => upload("/student/resume/upload", "resume", file),
+  generateResume: () => json("POST", "/student/resume/generate"),
+  jobs: (jobType) => json("GET", `/student/jobs${jobType ? `?jobType=${encodeURIComponent(jobType)}` : ""}`),
+  apply: (jobId) => json("POST", `/student/jobs/${jobId}/apply`),
+  applied: () => json("GET", "/student/jobs/applied"),
+  notifications: () => json("GET", "/student/notifications"),
+  markRead: (id) => json("PUT", `/student/notifications/${id}/read`),
+};
+
+export const company = {
+  profile: () => json("GET", "/company/profile"),
+  saveProfile: (data) => json("PUT", "/company/profile", data),
+  uploadLogo: (file) => upload("/company/profile/logo", "logo", file),
+  jobs: () => json("GET", "/company/jobs"),
+  createJob: (data) => json("POST", "/company/jobs", data),
+  updateJob: (id, data) => json("PUT", `/company/jobs/${id}`, data),
+  deleteJob: (id) => json("DELETE", `/company/jobs/${id}`),
+  applications: () => json("GET", "/company/applications"),
+  jobApplications: (jobId) => json("GET", `/company/jobs/${jobId}/applications`),
+  studentResume: (studentId) => json("GET", `/company/applications/students/${studentId}/resume`),
+  approve: (id) => json("PUT", `/company/applications/${id}/approve`),
+  reject: (id) => json("PUT", `/company/applications/${id}/reject`),
+};
+
+export const admin = {
+  statistics: () => json("GET", "/admin/statistics"),
+  students: () => json("GET", "/admin/students"),
+  companies: () => json("GET", "/admin/companies"),
+  approveCompany: (id) => json("PUT", `/admin/companies/${id}/approve`),
+  rejectCompany: (id) => json("PUT", `/admin/companies/${id}/reject`),
+  deleteUser: (id) => json("DELETE", `/admin/users/${id}`),
+};
+
+// Resume PDFs need the token, so they are fetched rather than linked to.
+export const resumeUrl = async (studentId) =>
+  URL.createObjectURL(await (await request("GET", `/resumes/${studentId}`)).blob());

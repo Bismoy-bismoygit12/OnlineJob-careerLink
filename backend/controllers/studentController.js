@@ -2,8 +2,7 @@ const StudentProfile = require("../models/StudentProfile");
 const Job = require("../models/Job");
 const Application = require("../models/Application");
 const Notification = require("../models/Notification");
-const path = require("path");
-const fs = require("fs");
+const { removeFile } = require("../utils/upload");
 
 // Get student profile
 const getProfile = async (req, res) => {
@@ -15,7 +14,7 @@ const getProfile = async (req, res) => {
     res.json(profile);
   } catch (error) {
     console.error("Get profile error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -30,10 +29,10 @@ const updatePersonalDetails = async (req, res) => {
     const { firstName, lastName, phone, address } = req.body;
 
     profile.personalDetails = {
-      firstName: firstName || profile.personalDetails.firstName,
-      lastName: lastName || profile.personalDetails.lastName,
-      phone: phone || profile.personalDetails.phone,
-      address: address || profile.personalDetails.address,
+      firstName: firstName ?? profile.personalDetails.firstName,
+      lastName: lastName ?? profile.personalDetails.lastName,
+      phone: phone ?? profile.personalDetails.phone,
+      address: address ?? profile.personalDetails.address,
       profileImage: profile.personalDetails.profileImage,
     };
 
@@ -41,7 +40,7 @@ const updatePersonalDetails = async (req, res) => {
     res.json({ message: "Personal details updated", profile });
   } catch (error) {
     console.error("Update personal details error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -58,12 +57,7 @@ const uploadProfileImage = async (req, res) => {
     }
 
     // Delete old image if exists
-    if (profile.personalDetails.profileImage) {
-      const oldImagePath = path.join(__dirname, "..", profile.personalDetails.profileImage);
-      if (fs.existsSync(oldImagePath)) {
-        fs.unlinkSync(oldImagePath);
-      }
-    }
+    removeFile(profile.personalDetails.profileImage);
 
     profile.personalDetails.profileImage = `/uploads/profiles/${req.file.filename}`;
     await profile.save();
@@ -71,7 +65,7 @@ const uploadProfileImage = async (req, res) => {
     res.json({ message: "Profile image uploaded", imageUrl: profile.personalDetails.profileImage });
   } catch (error) {
     console.error("Upload profile image error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -111,7 +105,7 @@ const addEducation = async (req, res) => {
     res.json({ message: "Education added", profile });
   } catch (error) {
     console.error("Add education error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -150,7 +144,7 @@ const updateEducation = async (req, res) => {
     res.json({ message: "Education updated", profile });
   } catch (error) {
     console.error("Update education error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -164,13 +158,13 @@ const deleteEducation = async (req, res) => {
       return res.status(404).json({ message: "Profile not found" });
     }
 
-    profile.education.id(educationId).remove();
+    profile.education.pull(educationId);
     await profile.save();
 
     res.json({ message: "Education deleted", profile });
   } catch (error) {
     console.error("Delete education error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -202,7 +196,7 @@ const addSkill = async (req, res) => {
     res.json({ message: "Skill added", profile });
   } catch (error) {
     console.error("Add skill error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -235,7 +229,7 @@ const updateSkill = async (req, res) => {
     res.json({ message: "Skill updated", profile });
   } catch (error) {
     console.error("Update skill error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -249,13 +243,13 @@ const deleteSkill = async (req, res) => {
       return res.status(404).json({ message: "Profile not found" });
     }
 
-    profile.skills.id(skillId).remove();
+    profile.skills.pull(skillId);
     await profile.save();
 
     res.json({ message: "Skill deleted", profile });
   } catch (error) {
     console.error("Delete skill error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -285,7 +279,7 @@ const addExperience = async (req, res) => {
     res.json({ message: "Experience added", profile });
   } catch (error) {
     console.error("Add experience error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -315,7 +309,7 @@ const updateExperience = async (req, res) => {
     res.json({ message: "Experience updated", profile });
   } catch (error) {
     console.error("Update experience error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -329,13 +323,13 @@ const deleteExperience = async (req, res) => {
       return res.status(404).json({ message: "Profile not found" });
     }
 
-    profile.experience.id(experienceId).remove();
+    profile.experience.pull(experienceId);
     await profile.save();
 
     res.json({ message: "Experience deleted", profile });
   } catch (error) {
     console.error("Delete experience error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -352,12 +346,7 @@ const uploadResume = async (req, res) => {
     }
 
     // Delete old resume if exists
-    if (profile.resume.uploaded) {
-      const oldResumePath = path.join(__dirname, "..", profile.resume.uploaded);
-      if (fs.existsSync(oldResumePath)) {
-        fs.unlinkSync(oldResumePath);
-      }
-    }
+    removeFile(profile.resume.uploaded);
 
     profile.resume.uploaded = `/uploads/resumes/${req.file.filename}`;
     await profile.save();
@@ -365,7 +354,7 @@ const uploadResume = async (req, res) => {
     res.json({ message: "Resume uploaded", resumeUrl: profile.resume.uploaded });
   } catch (error) {
     console.error("Upload resume error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -431,7 +420,7 @@ const generateResume = async (req, res) => {
     res.json({ message: "Resume generated", resume: resumeText });
   } catch (error) {
     console.error("Generate resume error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -452,7 +441,7 @@ const browseJobs = async (req, res) => {
     res.json(jobs);
   } catch (error) {
     console.error("Browse jobs error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -490,7 +479,7 @@ const applyForJob = async (req, res) => {
     res.json({ message: "Application submitted", application });
   } catch (error) {
     console.error("Apply for job error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -518,7 +507,7 @@ const getAppliedJobs = async (req, res) => {
     });
   } catch (error) {
     console.error("Get applied jobs error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -532,7 +521,7 @@ const getNotifications = async (req, res) => {
     res.json(notifications);
   } catch (error) {
     console.error("Get notifications error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -556,7 +545,7 @@ const markNotificationRead = async (req, res) => {
     res.json({ message: "Notification marked as read", notification });
   } catch (error) {
     console.error("Mark notification read error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 

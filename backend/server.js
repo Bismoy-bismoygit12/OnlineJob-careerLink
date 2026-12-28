@@ -1,61 +1,53 @@
+require("dotenv").config({ quiet: true });
+
 const express = require("express");
 const path = require("path");
+const multer = require("multer");
 const connectDB = require("./db");
+const ensureAdmin = require("./utils/ensureAdmin");
+const { uploadsDir } = require("./utils/upload");
 
 const app = express();
 
-// ========================================
-// 1. DATABASE CONNECTION
-// ========================================
-connectDB();
-
-// ========================================
-// 2. MIDDLEWARE
-// ========================================
-
-// Parse JSON request bodies
+// Behind one proxy on Railway, so rate limits see the visitor's address.
+app.set("trust proxy", 1);
 app.use(express.json());
 
-// Serve uploaded files
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// Profile images and logos are public. Resumes are only served by /api/resumes.
+app.use("/uploads/profiles", express.static(path.join(uploadsDir, "profiles")));
+app.use("/uploads/logos", express.static(path.join(uploadsDir, "logos")));
+app.use("/uploads", (req, res) => res.status(404).json({ message: "File not found" }));
 
-// ========================================
-// 3. API ROUTES (DO NOT TOUCH)
-// ========================================
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/student", require("./routes/studentRoutes"));
 app.use("/api/company", require("./routes/companyRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
+app.use("/api/resumes", require("./routes/resumeRoutes"));
+app.use("/api", (req, res) => res.status(404).json({ message: "API route not found" }));
 
-// ========================================
-// 4. SERVE REACT BUILD
-// ========================================
+// React build
 const buildPath = path.join(__dirname, "..", "frontend", "build");
 app.use(express.static(buildPath));
+app.use((req, res) => res.sendFile(path.join(buildPath, "index.html")));
 
-// ========================================
-// 5. FALLBACK ROUTE (🔥 ONLY FIX IS HERE 🔥)
-// ========================================
-// ❌ app.get("*", ...)  <-- NOT ALLOWED IN EXPRESS 5
-// ✅ app.use(...)       <-- EXPRESS 5 SAFE
-
-app.use((req, res) => {
-  // If API route not found, return proper JSON
-  if (req.path.startsWith("/api/")) {
-    return res.status(404).json({ message: "API route not found" });
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({ message: "File is larger than 5 MB" });
   }
-
-  // Otherwise serve React app
-  res.sendFile(path.join(buildPath, "index.html"));
+  if (err instanceof multer.MulterError || err.status === 400) {
+    return res.status(400).json({ message: err.message });
+  }
+  console.error(err);
+  res.status(500).json({ message: "Server error" });
 });
 
-// ========================================
-// 6. START SERVER
-// ========================================
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log(`✅ Server running on port ${PORT}`);
-  console.log(`✅ Frontend: http://localhost:${PORT}`);
-  console.log(`✅ API: http://localhost:${PORT}/api`);
-});
+connectDB()
+  .then(ensureAdmin)
+  .then(() => app.listen(PORT, () => console.log(`Server running on port ${PORT}`)))
+  .catch((error) => {
+    console.error("Could not start:", error.message);
+    process.exit(1);
+  });

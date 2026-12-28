@@ -9,13 +9,16 @@ const generateToken = (userId) => {
   return jwt.sign({ userId }, JWT_SECRET, { expiresIn: "7d" });
 };
 
+// Rejects objects such as { $gt: "" } that would otherwise reach the database query
+const isText = (...values) => values.every((v) => typeof v === "string" && v.length > 0);
+
 // Register
 const register = async (req, res) => {
   try {
-    const { email, password, role, companyName } = req.body;
+    const { email, password, role, companyName } = req.body || {};
 
     // Validation
-    if (!email || !password || !role) {
+    if (!isText(email, password, role)) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
@@ -23,8 +26,12 @@ const register = async (req, res) => {
       return res.status(400).json({ message: "Invalid role" });
     }
 
+    if (role === "company" && !(isText(companyName) && companyName.trim())) {
+      return res.status(400).json({ message: "Company name is required" });
+    }
+
     // Check if user exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: email.trim().toLowerCase() });
     if (existingUser) {
       return res.status(400).json({ message: "User already exists" });
     }
@@ -44,9 +51,6 @@ const register = async (req, res) => {
       const studentProfile = new StudentProfile({ userId: user._id });
       await studentProfile.save();
     } else if (role === "company") {
-      if (!companyName) {
-        return res.status(400).json({ message: "Company name is required" });
-      }
       const companyProfile = new CompanyProfile({
         userId: user._id,
         companyName,
@@ -68,23 +72,27 @@ const register = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.name === "ValidationError") {
+      const [first] = Object.values(error.errors);
+      return res.status(400).json({ message: first.message });
+    }
     console.error("Register error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
 // Login
 const login = async (req, res) => {
   try {
-    const { email, password, role } = req.body;
+    const { email, password, role } = req.body || {};
 
-    if (!email || !password || !role) {
+    if (!isText(email, password, role)) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
     // Find user
-    const user = await User.findOne({ email });
-    if (!user) {
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user || user.role === "admin") {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
@@ -124,106 +132,44 @@ const login = async (req, res) => {
     });
   } catch (error) {
     console.error("Login error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-// Admin Login (DEVELOPMENT ONLY - HARDCODED BYPASS)
+// Admin login: only the account set in ADMIN_EMAIL
 const adminLogin = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (!isText(email, password)) {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
-    // DEVELOPMENT ONLY: Accept hardcoded admin credentials
-    const ADMIN_EMAIL = "bismoyxyz@gmail.com";
-    const ADMIN_PASSWORD = "123456";
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const normalized = email.trim().toLowerCase();
+    const user =
+      adminEmail && normalized === adminEmail
+        ? await User.findOne({ email: normalized, role: "admin", isActive: true })
+        : null;
 
-    // Only accept the configured development admin credentials
-    if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+    if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    // Ensure an admin user exists in the database so JWT-based auth works as expected.
-    // If not present, create one (password will be hashed by the model pre-save hook).
-    let adminUser = await User.findOne({ email });
-
-    if (!adminUser) {
-      adminUser = new User({
-        email: ADMIN_EMAIL,
-        password: ADMIN_PASSWORD,
-        role: "admin",
-        isActive: true,
-        isApproved: true,
-      });
-      await adminUser.save();
-    } else {
-      // If the user exists but is not an admin, convert to admin and ensure active/approved.
-      let changed = false;
-      if (adminUser.role !== "admin") {
-        adminUser.role = "admin";
-        changed = true;
-      }
-      if (!adminUser.isActive) {
-        adminUser.isActive = true;
-        changed = true;
-      }
-      if (!adminUser.isApproved) {
-        adminUser.isApproved = true;
-        changed = true;
-      }
-
-      // If the stored password does not match the development password, overwrite it
-      // so the hardcoded admin password works in development environments.
-      const match = await adminUser.comparePassword(ADMIN_PASSWORD).catch(() => false);
-      if (!match) {
-        adminUser.password = ADMIN_PASSWORD;
-        changed = true;
-      }
-
-      if (changed) await adminUser.save();
-    }
-
-    const token = generateToken(adminUser._id);
-
-    const userData = {
-      id: adminUser._id,
-      email: adminUser.email,
-      role: adminUser.role,
-      isApproved: adminUser.isApproved,
-    };
-
-    return res.json({ success: true, message: "Admin login successful", token, user: userData });
+    res.json({
+      message: "Admin login successful",
+      token: generateToken(user._id),
+      user: { id: user._id, email: user.email, role: user.role, isApproved: user.isApproved },
+    });
   } catch (error) {
     console.error("Admin login error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-// Forgot Password (simplified - in production, send email with reset link)
-const forgotPassword = async (req, res) => {
-  try {
-    const { email } = req.body;
-
-    if (!email) {
-      return res.status(400).json({ message: "Email is required" });
-    }
-
-    const user = await User.findOne({ email });
-    if (!user) {
-      // Don't reveal if user exists for security
-      return res.json({ message: "If email exists, password reset instructions will be sent" });
-    }
-
-    // In production, send email with reset token
-    // For now, just return success message
-    res.json({ message: "Password reset instructions sent to your email" });
-  } catch (error) {
-    console.error("Forgot password error:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
+// Password reset needs an email service, which is not set up yet.
+const forgotPassword = (req, res) => {
+  res.status(501).json({ message: "Password reset is not available yet" });
 };
 
 module.exports = {

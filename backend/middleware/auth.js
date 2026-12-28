@@ -1,8 +1,12 @@
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-// JWT Secret (should be in .env in production)
-const JWT_SECRET = process.env.JWT_SECRET || "careerlink_secret_key_2024";
+// Without JWT_SECRET a random one is used, so everyone is signed out on each restart.
+if (!process.env.JWT_SECRET) {
+  console.warn("JWT_SECRET not set: using a temporary one");
+}
+const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(48).toString("hex");
 
 // Verify JWT token
 const authenticate = async (req, res, next) => {
