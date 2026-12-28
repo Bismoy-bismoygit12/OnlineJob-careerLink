@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, X } from "@phosphor-icons/react";
 
 const HUES = ["blue", "pink", "orange", "green", "violet", "teal"];
@@ -77,7 +77,8 @@ export const Status = ({ value }) => <span className={`status ${value.toLowerCas
 // A side sheet built on <dialog>, so focus and Escape work natively
 export function Sheet({ title, onClose, children, small = false }) {
   const ref = useRef(null);
-  useEffect(() => {
+  // A layout effect closes the dialog before it leaves the page, so focus returns to the button that opened it
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();
@@ -87,7 +88,11 @@ export function Sheet({ title, onClose, children, small = false }) {
       ref={ref}
       className={small ? "sheet small" : "sheet"}
       aria-label={title}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onCancel={(e) => {
+        if (e.target !== ref.current) return; // from a sheet opened on top of this one
+        e.preventDefault();
+        onClose();
+      }}
       onMouseDown={(e) => e.target === ref.current && onClose()}
     >
       <div className="sheet-body">
