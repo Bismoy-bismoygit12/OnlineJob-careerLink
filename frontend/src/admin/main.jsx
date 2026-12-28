@@ -6,6 +6,7 @@ import "../styles.css";
 import { AuthProvider, useAuth } from "../auth";
 import Shell from "../components/Shell";
 import AdminLogin from "./AdminLogin";
+import Ai from "./Ai";
 import Companies from "./Companies";
 import Email from "./Email";
 import Overview from "./Overview";
@@ -21,6 +22,7 @@ function AdminPanel() {
         <Route path="/admin/companies" element={<Companies />} />
         <Route path="/admin/applicants" element={<Students />} />
         <Route path="/admin/email" element={<Email />} />
+        <Route path="/admin/ai" element={<Ai />} />
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>

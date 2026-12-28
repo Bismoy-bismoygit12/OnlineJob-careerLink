@@ -47,7 +47,7 @@ Make the upload file with `npm run build`, then zip `app.js`, `package.json`, `p
 
 If the site does not open, read `stderr.log` in the `careerlink` folder. "Access denied" means the database name, user or password is wrong. If "It works" shows instead of the site, extract the zip again and restart.
 
-To update, extract a new zip over the old files, Run NPM Install and Restart. Photos and resumes stay in `careerlink/backend/uploads`. Back up that folder and the database.
+To update, extract a new zip over the old files, Run NPM Install and Restart. Photos, resumes and documents stay in `careerlink/backend/uploads`. Back up that folder and the database.
 
 ## Put it live on Railway
 
@@ -86,10 +86,21 @@ Email providers are set up in the admin panel under Email, with no code change: 
 
 - Signing up needs this. A new applicant or company gets a 6-digit code by email, and the account is made only after they type it. Without a provider in use, nobody can sign up.
 - On cPanel, a mailbox of your own domain works too: choose Custom SMTP, with the outgoing server and port 465 that cPanel shows under Email Accounts, Connect Devices.
-- Keys and passwords are stored encrypted with a key made from `JWT_SECRET`. After changing `JWT_SECRET`, enter them again.
+- Keys and passwords, the AI key too, are stored encrypted with a key made from `JWT_SECRET`. After changing `JWT_SECRET`, enter them again.
 - Railway allows SMTP only on its Pro plan ($20 a month). On the other plans Custom SMTP and Gmail do not send. Use a provider with an API there, such as Brevo or Resend.
 - Those providers need a sender address on a domain you own. Resend refuses a gmail.com sender, and Brevo swaps it for an address of its own, which can land in spam.
 - To send an email from code, call `sendEmail({ to, subject, text })` from `backend/email`. New providers go in `backend/email/providers.js`.
+
+## Resume and documents
+
+On the Resume page an applicant can upload a PDF, or have one made. They write the text themselves or let the AI do it, edit it, look at the PDF and then choose "Use this resume".
+
+- The AI is Google Gemini. Add an API key from [Google AI Studio](https://aistudio.google.com/apikey) in the admin panel under AI. Without a key everything else still works.
+- The AI only writes the headline, summary, job points, projects and achievements. Name, contact details, dates, degrees and skills are put on the PDF from the profile.
+- Google gets the education, skills, work experience and notes. The applicant's name, links, email addresses and long numbers are taken out of the notes first. Uploaded documents are never sent.
+- On Google's free plan, Google may use what is sent to improve its products and people may read it, and its terms ask not to send personal data. Turn on billing in Google before many real applicants use it.
+- The free plan has a daily limit for the whole site. AI Studio shows it. Each applicant can use the AI 5 times a day, see `backend/controllers/resumeController.js`.
+- Documents (certificates, transcript, NID) are private. A company can open only those the applicant ticks for that application, and only while they stay ticked. Admins cannot open them in the panel, but whoever has access to the server's files can.
 
 ## Good to know
 
@@ -97,6 +108,6 @@ Email providers are set up in the admin panel under Email, with no code change: 
 - Tables are defined in `backend/schema.js`. A change there does not alter tables that already exist.
 - Only Gmail addresses can register.
 - Photos and logos are public. A resume PDF opens only for the applicant, companies they applied to, and the admin.
-- Uploads are limited to 5 MB: JPG or PNG for images, PDF for resumes.
+- Uploads are limited to 5 MB: JPG or PNG for images, PDF for resumes, either for documents.
 - Password reset is not built yet.
-- The list of skills lives in `backend/constants.js` and `frontend/src/constants.js`. Keep them the same.
+- The lists of skills and document types live in `backend/constants.js` and `frontend/src/constants.js`. Keep them the same.

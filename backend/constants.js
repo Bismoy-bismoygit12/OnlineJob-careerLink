@@ -14,4 +14,5 @@ module.exports = {
   ],
   JOB_TYPES: ["Full-time", "Part-time"],
   DEGREES: ["BSC", "MSC"],
+  DOCUMENT_KINDS: ["Certificate", "Academic transcript", "NID", "Other"],
 };

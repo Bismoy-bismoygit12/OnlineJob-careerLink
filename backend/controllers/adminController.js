@@ -1,5 +1,6 @@
 const { one, query, transaction } = require("../db");
 const { allCompanies } = require("../data/companies");
+const { documentFiles } = require("../data/documents");
 const { notify } = require("../data/notifications");
 const { findStudents, findStudentByUser } = require("../data/students");
 const { findUser, toUser } = require("../data/users");
@@ -54,7 +55,7 @@ const deleteUser = async (req, res) => {
   let files = [];
   if (user.role === "student") {
     const profile = await findStudentByUser(user._id);
-    files = [profile?.personalDetails.profileImage, profile?.resume.uploaded];
+    files = [profile?.personalDetails.profileImage, profile?.resume.uploaded, ...(profile ? await documentFiles(profile._id) : [])];
   } else {
     files = [(await one("SELECT logo FROM company_profiles WHERE user_id = ?", [user._id]))?.logo];
   }

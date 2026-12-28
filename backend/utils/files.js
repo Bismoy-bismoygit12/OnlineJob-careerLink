@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { httpError } = require("./validate");
 
-// Photos, logos and resumes, kept in a folder. The database holds "/uploads/<folder>/<name>" for each.
+// Photos, logos, resumes and documents, kept in a folder. The database holds "/uploads/<folder>/<name>" for each.
 
 // Railway names the folder of an attached volume. Without one, its disk is emptied on every deploy.
 const { UPLOADS_DIR, RAILWAY_VOLUME_MOUNT_PATH, RAILWAY_ENVIRONMENT_NAME } = process.env;

@@ -58,9 +58,11 @@ async function request(method, path, body) {
 const json = async (...args) => (await request(...args)).json();
 // backend/utils/upload.js has the same limit
 const MAX_MB = 5;
-const upload = async (path, field, file) => {
+const upload = async (path, field, file, values = {}) => {
   if (file.size > MAX_MB * 1024 * 1024) throw new Error(`File is larger than ${MAX_MB} MB`);
   const form = new FormData();
+  // The server reads the values before the file, so they come first
+  for (const [name, value] of Object.entries(values)) form.append(name, value);
   form.append(field, file);
   return json("POST", path, form);
 };
@@ -89,9 +91,16 @@ export const student = {
   skills: profileList("skills"),
   experience: profileList("experience"),
   uploadResume: (file) => upload("/student/resume/upload", "resume", file),
-  generateResume: () => json("POST", "/student/resume/generate"),
+  resume: () => json("GET", "/student/resume"),
+  saveResume: (draft) => json("PUT", "/student/resume", draft),
+  writeResume: (notes) => json("POST", "/student/resume/ai", { notes }),
+  useResume: () => json("POST", "/student/resume/use"),
+  documents: () => json("GET", "/student/documents"),
+  addDocument: (file, values) => upload("/student/documents", "document", file, values),
+  deleteDocument: (id) => json("DELETE", `/student/documents/${id}`),
+  shareDocuments: (applicationId, documents) => json("PUT", `/student/applications/${applicationId}/documents`, { documents }),
   jobs: (jobType) => json("GET", `/student/jobs${jobType ? `?jobType=${encodeURIComponent(jobType)}` : ""}`),
-  apply: (jobId) => json("POST", `/student/jobs/${jobId}/apply`),
+  apply: (jobId, documents) => json("POST", `/student/jobs/${jobId}/apply`, { documents }),
   applied: () => json("GET", "/student/jobs/applied"),
   notifications: () => json("GET", "/student/notifications"),
   markRead: (id) => json("PUT", `/student/notifications/${id}/read`),
@@ -125,8 +134,16 @@ export const admin = {
   activateProvider: (id) => json("PUT", `/admin/email/${id}/activate`),
   testProvider: (id, to) => json("POST", `/admin/email/${id}/test`, { to }),
   deleteProvider: (id) => json("DELETE", `/admin/email/${id}`),
+  ai: () => json("GET", "/admin/ai"),
+  saveAi: (data) => json("PUT", "/admin/ai", data),
+  testAi: () => json("POST", "/admin/ai/test"),
+  deleteAi: () => json("DELETE", "/admin/ai"),
 };
 
-// Resume PDFs need the token, so they are fetched rather than linked to.
-export const resumeUrl = async (studentId) =>
-  URL.createObjectURL(await (await request("GET", `/resumes/${studentId}`)).blob());
+// Private files need the token, so they are fetched rather than linked to.
+const blobUrl = async (path) => URL.createObjectURL(await (await request("GET", path)).blob());
+export const fileUrls = {
+  resume: (studentId) => blobUrl(`/resumes/${studentId}`),
+  resumePreview: () => blobUrl("/student/resume/pdf"),
+  document: (id) => blobUrl(`/documents/${id}`),
+};

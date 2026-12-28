@@ -13,3 +13,4 @@ export const SKILLS = [
 ];
 export const JOB_TYPES = ["Full-time", "Part-time"];
 export const DEGREES = ["BSC", "MSC"];
+export const DOCUMENT_KINDS = ["Certificate", "Academic transcript", "NID", "Other"];
