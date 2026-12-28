@@ -6,6 +6,7 @@ const {
   forgotPassword,
 } = require("../controllers/authController");
 const { register, resendCode, verifyCode } = require("../controllers/signupController");
+const { AttemptStore } = require("../data/attempts");
 const { startLogin, finishLogin } = require("../controllers/adminLoginController");
 
 // Slows down password guessing
@@ -15,6 +16,7 @@ router.use(
     limit: Number(process.env.AUTH_RATE_LIMIT) || 30,
     standardHeaders: true,
     legacyHeaders: false,
+    store: new AttemptStore(),
     message: { message: "Too many attempts. Try again in 15 minutes." },
   })
 );

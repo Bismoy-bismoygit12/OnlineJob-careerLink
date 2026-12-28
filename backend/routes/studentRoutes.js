@@ -25,7 +25,7 @@ router.use(authorize("student"));
 // Profile routes
 router.get("/profile", getProfile);
 router.put("/profile/personal-details", updatePersonalDetails);
-router.post("/profile/image", upload.single("profileImage"), uploadProfileImage);
+router.post("/profile/image", upload("profileImage"), uploadProfileImage);
 
 // Education routes
 router.post("/education", education.add);
@@ -43,7 +43,7 @@ router.put("/experience/:itemId", experience.update);
 router.delete("/experience/:itemId", experience.remove);
 
 // Resume routes
-router.post("/resume/upload", upload.single("resume"), uploadResume);
+router.post("/resume/upload", upload("resume"), uploadResume);
 router.post("/resume/generate", generateResume);
 
 // Jobs routes

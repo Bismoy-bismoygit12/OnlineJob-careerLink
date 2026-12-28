@@ -4,7 +4,7 @@ const { findApplications } = require("../data/applications");
 const { findJobs } = require("../data/jobs");
 const { toNotification } = require("../data/notifications");
 const { findStudentByUser } = require("../data/students");
-const { removeFile } = require("../utils/upload");
+const { removeFile } = require("../utils/files");
 const { choice, date, httpError, id, number, text } = require("../utils/validate");
 
 const ownProfile = async (req) => {
@@ -29,11 +29,10 @@ const updatePersonalDetails = async (req, res) => {
 };
 
 const uploadProfileImage = async (req, res) => {
-  if (!req.file) throw httpError(400, "No file uploaded");
   const profile = await ownProfile(req);
-  const imageUrl = `/uploads/profiles/${req.file.filename}`;
+  const imageUrl = req.savedFile;
   await query("UPDATE student_profiles SET profile_image = ? WHERE id = ?", [imageUrl, profile._id]);
-  removeFile(profile.personalDetails.profileImage);
+  await removeFile(profile.personalDetails.profileImage);
   res.json({ message: "Profile image uploaded", imageUrl });
 };
 
@@ -109,11 +108,10 @@ const experience = profileList({
 });
 
 const uploadResume = async (req, res) => {
-  if (!req.file) throw httpError(400, "No file uploaded");
   const profile = await ownProfile(req);
-  const resumeUrl = `/uploads/resumes/${req.file.filename}`;
+  const resumeUrl = req.savedFile;
   await query("UPDATE student_profiles SET resume_uploaded = ? WHERE id = ?", [resumeUrl, profile._id]);
-  removeFile(profile.resume.uploaded);
+  await removeFile(profile.resume.uploaded);
   res.json({ message: "Resume uploaded", resumeUrl });
 };
 

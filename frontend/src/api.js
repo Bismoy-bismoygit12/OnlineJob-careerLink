@@ -56,7 +56,10 @@ async function request(method, path, body) {
 }
 
 const json = async (...args) => (await request(...args)).json();
-const upload = (path, field, file) => {
+// backend/utils/upload.js has the same limit
+const MAX_MB = 4;
+const upload = async (path, field, file) => {
+  if (file.size > MAX_MB * 1024 * 1024) throw new Error(`File is larger than ${MAX_MB} MB`);
   const form = new FormData();
   form.append(field, file);
   return json("POST", path, form);

@@ -1,3 +1,4 @@
+const { attachDatabasePool } = require("@vercel/functions");
 const mysql = require("mysql2/promise");
 const schema = require("./schema");
 
@@ -26,6 +27,9 @@ function settings() {
   };
 }
 
+// Hosted databases such as TiDB Cloud only accept encrypted connections.
+const ssl = () => (process.env.DB_SSL === "true" ? { minVersion: "TLSv1.2" } : undefined);
+
 async function createDatabaseIfMissing({ database, ...server }) {
   try {
     await (await mysql.createConnection({ database, ...server })).end();
@@ -38,8 +42,9 @@ async function createDatabaseIfMissing({ database, ...server }) {
 }
 
 async function connectDB() {
-  const options = settings();
+  const options = { ...settings(), ssl: ssl() };
   await createDatabaseIfMissing(options);
+  await pool?.end(); // left over from a start that failed
   pool = mysql.createPool({
     ...options,
     charset: "utf8mb4_unicode_ci",
@@ -52,6 +57,7 @@ async function connectDB() {
   pool.pool.on("connection", (connection) =>
     connection.query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION'")
   );
+  attachDatabasePool(pool.pool); // on Vercel, closes idle connections before a server sleeps
   for (const statement of schema) await pool.query(statement);
   console.log(`Connected to MySQL database "${options.database}" at ${options.host}:${options.port}`);
 }
